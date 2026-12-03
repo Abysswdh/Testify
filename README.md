@@ -2,7 +2,27 @@
 
 **by Group 8 LD20 OOP**
 
-A JavaFX + Maven desktop application. This guide walks you through setting up a fresh Windows machine, installing the required tools, cloning the repository, and compiling/running the app locally.
+A JavaFX + Maven desktop study application that turns structured plain-text files into interactive **Anki-style flashcards** and **graded quizzes**.
+
+Inspired by how *osu!* imports downloadable beatmap files, users can download or write structured study deck files and upload them into Testify to build a local study library.
+
+### Planned Core Features (v1)
+- **Local Deck Import:** Upload structured plain-text deck files (`.tfy` / `.txt`) from your computer.
+- **Local Library:** Save imported decks and study progress locally between sessions.
+- **Flashcard Mode:** Flip cards to reveal answers and self-rate (*Again* / *Good*) to re-queue missed cards.
+- **Quiz Mode:** Practice with graded multiple-choice and short-answer questions, then review missed items.
+
+### Example Deck Format
+```ini
+[Metadata]
+Title: Java OOP Fundamentals
+Author: Group 8
+
+[Cards]
+FLASH | What is encapsulation? | Bundling data and methods while hiding internal state
+MCQ | Which keyword is used to inherit a class in Java? | extends | implements; inherits; super
+SHORT | Which method is the entry point of a JavaFX Application? | start
+```
 
 ---
 

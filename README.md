@@ -147,7 +147,3 @@ git add .
 git commit -m "Describe your change"
 git push
 ```
-
-### Team Rules
-- **Do:** Pull before starting a session, commit small meaningful changes, coordinate which files/features you are editing, and push when ready to share.
-- **Avoid:** Editing the same files simultaneously without coordinating, committing secrets/tokens, committing `target/` or `out/`, or force-pushing shared branches.

@@ -19,7 +19,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Hashtable;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -73,6 +75,7 @@ public class LibraryService {
     private final Path historyFile;
     private final DeckParser parser;
     private final List<Deck> decks = new ArrayList<>();
+    private final Hashtable<String, Deck> deckIndex = new Hashtable<>();
     private final List<QuizRecord> history = new ArrayList<>();
 
     public LibraryService() {
@@ -95,13 +98,16 @@ public class LibraryService {
             syncDeckScoresFromHistory();
         } catch (IOException ignored) {
             if (decks.isEmpty()) {
-                decks.addAll(createSampleDecks());
+                for (Deck sample : createSampleDecks()) {
+                    registerDeck(sample, false);
+                }
             }
         }
     }
 
     private void loadOrSeedDecks() throws IOException {
         decks.clear();
+        deckIndex.clear();
         List<Path> deckFiles;
         try (Stream<Path> stream = Files.list(decksDir)) {
             deckFiles = stream
@@ -115,14 +121,14 @@ public class LibraryService {
             for (Deck sample : createSampleDecks()) {
                 Path target = decksDir.resolve(sample.getSourceFile());
                 Files.writeString(target, TfyDeckParser.serialize(sample), StandardCharsets.UTF_8);
-                decks.add(sample);
+                registerDeck(sample, false);
             }
             return;
         }
 
         for (Path file : deckFiles) {
             try {
-                decks.add(parser.parse(file));
+                registerDeck(parser.parse(file), false);
             } catch (IOException | InvalidDeckFormatException ignored) {
                 // Skip corrupted or empty files without blocking the rest of the library.
             }
@@ -206,12 +212,10 @@ public class LibraryService {
     }
 
     public Deck findDeckBySourceFile(String sourceFile) {
-        for (Deck deck : decks) {
-            if (deck.getSourceFile().equalsIgnoreCase(sourceFile)) {
-                return deck;
-            }
+        if (sourceFile == null) {
+            return null;
         }
-        return null;
+        return deckIndex.get(sourceFile.toLowerCase(Locale.ROOT));
     }
 
     public Deck importDeck(Path sourceFile) throws IOException, InvalidDeckFormatException {
@@ -223,8 +227,19 @@ public class LibraryService {
         Files.createDirectories(decksDir);
         Files.copy(sourceFile, targetPath, StandardCopyOption.REPLACE_EXISTING);
 
-        decks.add(0, parsedDeck);
+        registerDeck(parsedDeck, true);
         return parsedDeck;
+    }
+
+    private void registerDeck(Deck deck, boolean prepend) {
+        if (prepend) {
+            decks.add(0, deck);
+        } else {
+            decks.add(deck);
+        }
+        if (deck.getSourceFile() != null) {
+            deckIndex.put(deck.getSourceFile().toLowerCase(Locale.ROOT), deck);
+        }
     }
 
     public void recordQuizResult(Deck deck, int correctCount, int totalCount) {

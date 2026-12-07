@@ -3,10 +3,8 @@ package com.example.controller;
 import com.example.App;
 import com.example.model.Deck;
 import com.example.model.StudyItem;
+import com.example.model.StudyQueue;
 import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.List;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
@@ -85,11 +83,7 @@ public class FlashcardController {
     private Label footerHintLabel;
 
     private Deck deck;
-    private final Deque<StudyItem> queue = new ArrayDeque<>();
-    private StudyItem currentItem;
-    private int totalCards;
-    private int goodCount;
-    private int againCount;
+    private final StudyQueue<StudyItem> studyQueue = new StudyQueue<>();
     private boolean answerRevealed;
 
     private final EventHandler<KeyEvent> keyHandler = this::handleKeyPressed;
@@ -116,12 +110,7 @@ public class FlashcardController {
     }
 
     private void startSession() {
-        queue.clear();
-        List<StudyItem> items = deck.getFlashcardItems();
-        queue.addAll(items);
-        totalCards = items.size();
-        goodCount = 0;
-        againCount = 0;
+        studyQueue.reset(deck.getFlashcardItems());
 
         studyMainBox.setVisible(true);
         studyMainBox.setManaged(true);
@@ -132,7 +121,7 @@ public class FlashcardController {
     }
 
     private void loadNextCard() {
-        currentItem = queue.pollFirst();
+        StudyItem currentItem = studyQueue.next();
         if (currentItem == null) {
             showCompletion();
             return;
@@ -156,20 +145,24 @@ public class FlashcardController {
     }
 
     private void updateProgressUI() {
+        int goodCount = studyQueue.getMasteredCount();
+        int againCount = studyQueue.getRequeueCount();
+        int totalCards = studyQueue.getTotalCount();
+
         goodCountBadge.setText("Good: " + goodCount);
         againCountBadge.setText("Again: " + againCount);
 
         int currentPosition = Math.min(goodCount + 1, Math.max(totalCards, 1));
         cardCounterLabel.setText("Card " + currentPosition + " / " + totalCards);
 
-        double progress = totalCards == 0 ? 1.0 : Math.min(1.0, (double) currentPosition / totalCards);
+        double progress = studyQueue.getProgress();
         sessionProgressBar.setProgress(progress);
         progressPercentLabel.setText(Math.round(progress * 100) + "%");
     }
 
     @FXML
     private void handleShowAnswer() {
-        if (currentItem == null || answerRevealed) {
+        if (studyQueue.getCurrent() == null || answerRevealed) {
             return;
         }
         answerRevealed = true;
@@ -185,24 +178,27 @@ public class FlashcardController {
 
     @FXML
     private void handleAgain() {
-        if (currentItem == null || !answerRevealed) {
+        if (studyQueue.getCurrent() == null || !answerRevealed) {
             return;
         }
-        againCount++;
-        queue.addLast(currentItem);
+        studyQueue.markAgain();
         loadNextCard();
     }
 
     @FXML
     private void handleGood() {
-        if (currentItem == null || !answerRevealed) {
+        if (studyQueue.getCurrent() == null || !answerRevealed) {
             return;
         }
-        goodCount++;
+        studyQueue.markGood();
         loadNextCard();
     }
 
     private void showCompletion() {
+        int goodCount = studyQueue.getMasteredCount();
+        int againCount = studyQueue.getRequeueCount();
+        int totalCards = studyQueue.getTotalCount();
+
         goodCountBadge.setText("Good: " + goodCount);
         againCountBadge.setText("Again: " + againCount);
         cardCounterLabel.setText("Done (" + totalCards + " / " + totalCards + ")");

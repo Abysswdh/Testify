@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.geometry.Rectangle2D?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<BorderPane styleClass="root-pane" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.controller.LibraryController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-navbar">
+            <padding>
+                <Insets bottom="12.0" left="28.0" right="28.0" top="12.0" />
+            </padding>
+            <children>
+                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                    <children>
+                        <ImageView fitHeight="30.0" preserveRatio="true" smooth="true">
+                            <image>
+                                <Image url="@../images/logo.png" />
+                            </image>
+                            <viewport>
+                                <Rectangle2D minX="43.0" minY="59.0" width="492.0" height="206.0" />
+                            </viewport>
+                        </ImageView>
+                    </children>
+                </HBox>
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <HBox alignment="CENTER" spacing="6.0">
+                    <children>
+                        <Button fx:id="navLibraryBtn" onAction="#showLibraryTab" styleClass="nav-tab, nav-tab-active" text="Library" />
+                        <Button fx:id="navHistoryBtn" onAction="#showHistoryTab" styleClass="nav-tab" text="Score History" />
+                        <Button fx:id="navFormatBtn" onAction="#showFormatTab" styleClass="nav-tab" text="Deck Format" />
+                    </children>
+                </HBox>
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <Button onAction="#handleImportDeck" styleClass="import-header-btn" text="+ Import Deck" />
+            </children>
+        </HBox>
+    </top>
+
+    <center>
+        <StackPane styleClass="page-canvas">
+            <children>
+                <!-- Library Tab -->
+                <VBox fx:id="libraryTabView" spacing="18.0">
+                    <padding>
+                        <Insets bottom="20.0" left="28.0" right="28.0" top="22.0" />
+                    </padding>
+                    <children>
+                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                            <children>
+                                <HBox fx:id="topicFilterContainer" alignment="CENTER_LEFT" spacing="8.0" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <HBox alignment="CENTER_LEFT" prefWidth="280.0" spacing="8.0" styleClass="search-box">
+                                    <children>
+                                        <SVGPath content="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.35-4.35" scaleX="0.72" scaleY="0.72" styleClass="icon-muted" />
+                                        <TextField fx:id="searchField" promptText="Search title, author, or .tfy file..." styleClass="search-input" HBox.hgrow="ALWAYS" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </HBox>
+
+                        <HBox spacing="20.0" VBox.vgrow="ALWAYS">
+                            <children>
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="deck-scroll" HBox.hgrow="ALWAYS">
+                                    <content>
+                                        <GridPane fx:id="deckGrid" hgap="16.0" vgap="16.0">
+                                            <columnConstraints>
+                                                <ColumnConstraints percentWidth="50.0" />
+                                                <ColumnConstraints percentWidth="50.0" />
+                                            </columnConstraints>
+                                            <padding>
+                                                <Insets bottom="6.0" left="2.0" right="6.0" top="2.0" />
+                                            </padding>
+                                        </GridPane>
+                                    </content>
+                                </ScrollPane>
+
+                                <VBox fx:id="inspectorPanel" maxWidth="360.0" minWidth="320.0" prefWidth="345.0" spacing="14.0" styleClass="inspector-card">
+                                    <children>
+                                        <HBox alignment="TOP_LEFT" spacing="10.0">
+                                            <children>
+                                                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <Label styleClass="inspector-kicker" text="Deck Inspector" />
+                                                        <Label fx:id="inspectorTitleLabel" styleClass="inspector-title" text="Select a deck" wrapText="true" />
+                                                    </children>
+                                                </VBox>
+                                                <Label fx:id="inspectorScoreBadge" styleClass="score-badge" text="Not taken" />
+                                            </children>
+                                        </HBox>
+
+                                        <HBox spacing="24.0" styleClass="inspector-meta-box">
+                                            <children>
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <Label styleClass="meta-caption" text="Author" />
+                                                        <Label fx:id="inspectorAuthorLabel" styleClass="meta-value" text="-" />
+                                                    </children>
+                                                </VBox>
+                                                <VBox spacing="2.0">
+                                                    <children>
+                                                        <Label styleClass="meta-caption" text="Source File" />
+                                                        <Label fx:id="inspectorSourceLabel" styleClass="meta-value" text="-" />
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </HBox>
+
+                                        <Region VBox.vgrow="ALWAYS" />
+
+                                        <Button fx:id="exportLockedBtn" maxWidth="Infinity" onAction="#handleExportLockedDeck" styleClass="btn-outline" text="Export Locked .tfy" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+
+                <!-- Score History Tab -->
+                <VBox fx:id="historyTabView" managed="false" spacing="20.0" visible="false">
+                    <padding>
+                        <Insets bottom="20.0" left="28.0" right="28.0" top="24.0" />
+                    </padding>
+                    <children>
+                        <VBox styleClass="history-table-card" VBox.vgrow="ALWAYS">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" styleClass="history-table-header">
+                                    <children>
+                                        <Label minWidth="260.0" prefWidth="310.0" styleClass="table-col-header" text="Deck" HBox.hgrow="ALWAYS" />
+                                        <Label minWidth="180.0" prefWidth="210.0" styleClass="table-col-header" text="Source File" HBox.hgrow="SOMETIMES" />
+                                        <Label minWidth="140.0" prefWidth="160.0" styleClass="table-col-header" text="Date" />
+                                        <Label minWidth="140.0" prefWidth="160.0" styleClass="table-col-header" text="Result" />
+                                        <Label alignment="CENTER_RIGHT" minWidth="115.0" prefWidth="120.0" styleClass="table-col-header" text="Action" />
+                                    </children>
+                                </HBox>
+
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="deck-scroll" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="historyRowsContainer" />
+                                    </content>
+                                </ScrollPane>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+
+                <!-- Deck Format Tab -->
+                <VBox fx:id="formatTabView" managed="false" spacing="18.0" visible="false">
+                    <padding>
+                        <Insets bottom="20.0" left="28.0" right="28.0" top="24.0" />
+                    </padding>
+                    <children>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="deck-scroll" VBox.vgrow="ALWAYS">
+                            <content>
+                                <VBox spacing="18.0">
+                                    <padding>
+                                        <Insets bottom="6.0" left="2.0" right="6.0" top="2.0" />
+                                    </padding>
+                                    <children>
+                                        <HBox spacing="20.0">
+                                            <children>
+                                                <VBox spacing="16.0" styleClass="inspector-card" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <VBox spacing="3.0">
+                                                            <children>
+                                                                <Label styleClass="inspector-kicker" text="AI Deck Generator" />
+                                                                <Label styleClass="inspector-title" text="Generate Deck with AI" />
+                                                            </children>
+                                                        </VBox>
+
+                                                        <VBox spacing="4.0" styleClass="ai-reminder-box">
+                                                            <children>
+                                                                <Label styleClass="ai-reminder-title" text="Ingat: Cantumkan PPT atau Materi Anda di AI" />
+                                                                <Label styleClass="ai-reminder-text" text="Lampirkan file PPT, PDF, atau tempel catatan kuliah Anda saat mengirim prompt ke ChatGPT, Gemini, atau Claude agar kartu yang dihasilkan akurat sesuai materi." wrapText="true" />
+                                                            </children>
+                                                        </VBox>
+
+                                                        <VBox spacing="12.0">
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                                                    <children>
+                                                                        <Label styleClass="ai-step-num" text="1" />
+                                                                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                                                                            <children>
+                                                                                <Label styleClass="meta-value" text="Copy AI Prompt" />
+                                                                                <Label styleClass="page-subtitle" text="Klik tombol Copy AI Prompt — template aturan format .tfy otomatis tersalin ke clipboard." wrapText="true" />
+                                                                            </children>
+                                                                        </VBox>
+                                                                    </children>
+                                                                </HBox>
+
+                                                                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                                                    <children>
+                                                                        <Label styleClass="ai-step-num" text="2" />
+                                                                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                                                                            <children>
+                                                                                <Label styleClass="meta-value" text="Tempel ke AI + Lampirkan PPT / Materi" />
+                                                                                <Label styleClass="page-subtitle" text="Langsung tempel prompt ke chat AI baru lalu lampirkan slide PPT, PDF, atau catatan belajar Anda (tidak perlu edit placeholder)." wrapText="true" />
+                                                                            </children>
+                                                                        </VBox>
+                                                                    </children>
+                                                                </HBox>
+
+                                                                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                                                    <children>
+                                                                        <Label styleClass="ai-step-num" text="3" />
+                                                                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                                                                            <children>
+                                                                                <Label styleClass="meta-value" text="Simpan sebagai .tfy &amp; Impor ke Testify" />
+                                                                                <Label styleClass="page-subtitle" text="Simpan output dari AI menjadi file .tfy lalu impor ke Testify. Gunakan Export Locked .tfy di Deck Inspector jika ingin mengunci jawaban sebelum dibagikan." wrapText="true" />
+                                                                            </children>
+                                                                        </VBox>
+                                                                    </children>
+                                                                </HBox>
+                                                            </children>
+                                                        </VBox>
+
+                                                        <Region VBox.vgrow="ALWAYS" />
+
+                                                        <HBox spacing="10.0">
+                                                            <children>
+                                                                <Button fx:id="copyPromptCardBtn" onAction="#handleCopyAiPrompt" styleClass="btn-primary" text="Copy AI Prompt" />
+                                                                <Button onAction="#handleImportDeck" styleClass="btn-outline" text="+ Import Deck" />
+                                                            </children>
+                                                        </HBox>
+                                                    </children>
+                                                </VBox>
+
+                                                <VBox maxWidth="410.0" minWidth="340.0" prefWidth="375.0" spacing="12.0">
+                                                    <children>
+                                                        <VBox spacing="6.0" styleClass="inspector-card">
+                                                            <children>
+                                                                <Label styleClass="topic-badge" text="FLASH" />
+                                                                <Label styleClass="deck-title" text="Flashcard Item" />
+                                                                <Label styleClass="mono-muted" text="FLASH | Question | Answer" wrapText="true" />
+                                                            </children>
+                                                        </VBox>
+
+                                                        <VBox spacing="6.0" styleClass="inspector-card">
+                                                            <children>
+                                                                <Label styleClass="topic-badge" text="MCQ" />
+                                                                <Label styleClass="deck-title" text="Multiple Choice Question" />
+                                                                <Label styleClass="mono-muted" text="MCQ | Question | Correct | Distractor1;Distractor2" wrapText="true" />
+                                                            </children>
+                                                        </VBox>
+
+                                                        <VBox spacing="6.0" styleClass="inspector-card">
+                                                            <children>
+                                                                <Label styleClass="topic-badge" text="SHORT" />
+                                                                <Label styleClass="deck-title" text="Short Answer Question" />
+                                                                <Label styleClass="mono-muted" text="SHORT | Question | Exact Answer" wrapText="true" />
+                                                            </children>
+                                                        </VBox>
+
+                                                        <VBox spacing="6.0" styleClass="inspector-card">
+                                                            <children>
+                                                                <Label styleClass="type-chip" text="EXTERNAL FORMATS &amp; ANSWER LOCK" />
+                                                                <Label styleClass="page-subtitle" text="Juga mendukung impor .csv / .tsv (Quizlet/Anki) dan .md (Obsidian/GitHub). Gunakan Export Locked .tfy untuk mengunci jawaban dengan cipher 2-arah (lock:)." wrapText="true" />
+                                                            </children>
+                                                        </VBox>
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </children>
+                </VBox>
+            </children>
+        </StackPane>
+    </center>
+</BorderPane>

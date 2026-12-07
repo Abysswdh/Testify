@@ -1,14 +1,684 @@
+.root,
 .root-pane {
-    -fx-background-color: #f4f6f9;
-    -fx-font-family: "Segoe UI", "System", sans-serif;
+    -fx-background-color: #f8fafc;
+    -fx-font-family: "Google Sans Flex";
 }
 
+.text {
+    -fx-font-smoothing-type: gray;
+}
+
+/* Top Navigation Bar */
+.top-navbar {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 0 0 1 0;
+}
+
+.brand-dark {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.brand-accent {
+    -fx-text-fill: #3b82f6;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.nav-tab {
+    -fx-background-color: transparent;
+    -fx-text-fill: #475569;
+    -fx-font-family: "Google Sans Flex Medium";
+    -fx-font-size: 13.5px;
+    -fx-padding: 7 14 7 14;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 7;
+}
+
+.nav-tab:hover {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #0f172a;
+}
+
+.nav-tab-active {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #2563eb;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-weight: bold;
+}
+
+.nav-tab-active:hover {
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1d4ed8;
+}
+
+.import-header-btn {
+    -fx-background-color: #0f172a;
+    -fx-text-fill: #ffffff;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 7;
+}
+
+.import-header-btn:hover {
+    -fx-background-color: #1e293b;
+}
+
+/* Page Canvas & Summary Header */
+.page-canvas {
+    -fx-background-color: #f8fafc;
+}
+
+.page-title {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.page-subtitle {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 13.5px;
+}
+
+/* Filter Pills & Search */
+.filter-pill {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-text-fill: #475569;
+    -fx-font-family: "Google Sans Flex Medium";
+    -fx-font-size: 12.5px;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.filter-pill:hover {
+    -fx-border-color: #cbd5e1;
+    -fx-text-fill: #0f172a;
+}
+
+.filter-pill-active {
+    -fx-background-color: #2563eb;
+    -fx-border-color: #2563eb;
+    -fx-border-width: 1;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-text-fill: #ffffff;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.search-box {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4 12 4 12;
+}
+
+.search-input {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4 0 4 0;
+    -fx-font-size: 13px;
+    -fx-text-fill: #0f172a;
+    -fx-prompt-text-fill: #94a3b8;
+}
+
+/* Deck Grid Cards */
+.deck-scroll,
+.deck-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.deck-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 18 20 18 20;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 10, 0, 0, 2);
+    -fx-cursor: hand;
+}
+
+.deck-card:hover {
+    -fx-border-color: #cbd5e1;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 14, 0, 0, 4);
+}
+
+.deck-card-selected {
+    -fx-border-color: #2563eb;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.14), 16, 0, 0, 4);
+}
+
+.deck-card-selected:hover {
+    -fx-border-color: #2563eb;
+}
+
+.topic-badge {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #2563eb;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 11.5px;
+    -fx-padding: 3 9 3 9;
+    -fx-background-radius: 6;
+}
+
+.deck-count-text {
+    -fx-text-fill: #64748b;
+    -fx-font-family: "Google Sans Flex Medium";
+    -fx-font-size: 12.5px;
+}
+
+.deck-title {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.deck-subtitle {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 12.5px;
+}
+
+.type-chip {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #475569;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 11px;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 5;
+}
+
+.btn-outline {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #1e293b;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13px;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 7;
+}
+
+.btn-outline:hover {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #cbd5e1;
+}
+
+.btn-primary {
+    -fx-background-color: #2563eb;
+    -fx-border-color: #2563eb;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #ffffff;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13px;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 7;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #1d4ed8;
+    -fx-border-color: #1d4ed8;
+}
+
+/* Right-Side Deck Inspector */
+.inspector-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 20 20 20 20;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 10, 0, 0, 2);
+}
+
+.inspector-kicker {
+    -fx-text-fill: #2563eb;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 11.5px;
+}
+
+.inspector-title {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.score-badge {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 12;
+}
+
+.score-badge-neutral {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #64748b;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 11.5px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 12;
+}
+
+.inspector-meta-box {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8;
+    -fx-padding: 12 14 12 14;
+}
+
+.meta-caption {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 11.5px;
+}
+
+.meta-value {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13px;
+}
+
+.preview-heading {
+    -fx-text-fill: #64748b;
+    -fx-font-family: "Google Sans Flex Medium";
+    -fx-font-size: 12.5px;
+}
+
+.mono-muted {
+    -fx-text-fill: #94a3b8;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12px;
+}
+
+.preview-box {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 12 14 12 14;
+}
+
+.mono-code {
+    -fx-text-fill: #1e293b;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12px;
+}
+
+/* AI Prompt Guide */
+.ai-reminder-box {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: #bfdbfe;
+    -fx-border-width: 1;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 14 16 14 16;
+}
+
+.ai-reminder-title {
+    -fx-text-fill: #1d4ed8;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+}
+
+.ai-reminder-text {
+    -fx-text-fill: #1e40af;
+    -fx-font-size: 12.5px;
+}
+
+.ai-step-num {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #2563eb;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-max-width: 28;
+    -fx-max-height: 28;
+    -fx-background-radius: 14;
+}
+
+/* Score History Table */
+.history-table-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 12;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 10, 0, 0, 2);
+}
+
+.history-table-header {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 0 0 1 0;
+    -fx-background-radius: 12 12 0 0;
+    -fx-padding: 12 20 12 20;
+}
+
+.table-col-header {
+    -fx-text-fill: #64748b;
+    -fx-font-family: "Google Sans Flex Medium";
+    -fx-font-size: 12px;
+}
+
+.history-row {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #f1f5f9;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 14 20 14 20;
+}
+
+.history-row:hover {
+    -fx-background-color: #f8fafc;
+}
+
+.history-deck-name {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13.5px;
+}
+
+.history-source {
+    -fx-text-fill: #64748b;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12.5px;
+}
+
+.history-date {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 13px;
+}
+
+.result-pill-green {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 12px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 8;
+}
+
+.result-pill-blue {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #2563eb;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 12px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 8;
+}
+
+.retake-btn {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 12px;
+    -fx-padding: 6 14 6 14;
+    -fx-background-radius: 7;
+    -fx-cursor: hand;
+}
+
+.retake-btn:hover {
+    -fx-background-color: #1d4ed8;
+}
+
+/* Flashcard & Graded Quiz Study Views */
+.study-progress {
+    -fx-accent: #2563eb;
+}
+
+.study-progress > .track {
+    -fx-background-color: #e2e8f0;
+    -fx-background-radius: 6;
+}
+
+.study-progress > .bar {
+    -fx-background-color: #2563eb;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+}
+
+.study-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 14;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 24 28 22 28;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.05), 14, 0, 0, 4);
+}
+
+.study-prompt {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.study-answer-box {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 14 18 14 18;
+}
+
+.study-answer-text {
+    -fx-text-fill: #1e293b;
+    -fx-font-family: "Google Sans Flex Medium";
+    -fx-font-size: 15px;
+}
+
+.study-card-divider {
+    -fx-background-color: #e2e8f0;
+}
+
+.btn-again {
+    -fx-background-color: #fff7ed;
+    -fx-border-color: #fdba74;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #c2410c;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13.5px;
+    -fx-padding: 10 18 10 18;
+    -fx-cursor: hand;
+}
+
+.btn-again:hover {
+    -fx-background-color: #ffedd5;
+}
+
+.btn-good {
+    -fx-background-color: #16a34a;
+    -fx-border-color: #16a34a;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #ffffff;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13.5px;
+    -fx-padding: 10 18 10 18;
+    -fx-cursor: hand;
+}
+
+.btn-good:hover {
+    -fx-background-color: #15803d;
+}
+
+.quiz-prompt {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+
+.quiz-option {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 12 16 12 16;
+    -fx-cursor: hand;
+}
+
+.quiz-option:hover {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #cbd5e1;
+}
+
+.quiz-option-selected {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: #2563eb;
+    -fx-border-width: 1.5;
+}
+
+.quiz-option-selected:hover {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: #2563eb;
+}
+
+.quiz-option-correct {
+    -fx-background-color: #f0fdf4;
+    -fx-border-color: #16a34a;
+    -fx-border-width: 1.5;
+}
+
+.quiz-option-wrong {
+    -fx-background-color: #fef2f2;
+    -fx-border-color: #dc2626;
+    -fx-border-width: 1.5;
+}
+
+.quiz-option-text {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex Medium";
+    -fx-font-size: 13.5px;
+}
+
+.quiz-option-letter {
+    -fx-text-fill: #64748b;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 12.5px;
+}
+
+.quiz-short-input {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #cbd5e1;
+    -fx-border-width: 1;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 12 14 12 14;
+    -fx-font-size: 14px;
+    -fx-text-fill: #0f172a;
+}
+
+.quiz-short-input:focused {
+    -fx-border-color: #2563eb;
+    -fx-border-width: 1.5;
+}
+
+.feedback-correct {
+    -fx-text-fill: #15803d;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13px;
+}
+
+.feedback-wrong {
+    -fx-text-fill: #dc2626;
+    -fx-font-family: "Google Sans Flex SemiBold";
+    -fx-font-size: 13px;
+}
+
+/* SVG Vector Icon Styles */
+.icon-muted {
+    -fx-fill: transparent;
+    -fx-stroke: #64748b;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.icon-dark {
+    -fx-fill: transparent;
+    -fx-stroke: #1e293b;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.icon-primary {
+    -fx-fill: transparent;
+    -fx-stroke: #2563eb;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.icon-white {
+    -fx-fill: transparent;
+    -fx-stroke: #ffffff;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+/* Footer */
+.footer-bar {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1 0 0 0;
+}
+
+.footer-text {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 12px;
+}
+
+/* Legacy Starter View Styles (kept for template pages) */
 .header-bar {
     -fx-background-color: #1e293b;
 }
 
 .brand-title {
     -fx-text-fill: #ffffff;
+    -fx-font-family: "Google Sans Flex";
     -fx-font-size: 20px;
     -fx-font-weight: bold;
 }
@@ -32,12 +702,14 @@
 
 .hero-title {
     -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
     -fx-font-size: 32px;
     -fx-font-weight: bold;
 }
 
 .hero-subtitle {
     -fx-text-fill: #2563eb;
+    -fx-font-family: "Google Sans Flex";
     -fx-font-size: 15px;
     -fx-font-weight: bold;
 }
@@ -58,6 +730,7 @@
 .primary-button {
     -fx-background-color: #2563eb;
     -fx-text-fill: #ffffff;
+    -fx-font-family: "Google Sans Flex";
     -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-padding: 10 18 10 18;
@@ -72,6 +745,7 @@
 .secondary-button {
     -fx-background-color: #e2e8f0;
     -fx-text-fill: #1e293b;
+    -fx-font-family: "Google Sans Flex";
     -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-padding: 10 18 10 18;
@@ -83,11 +757,9 @@
     -fx-background-color: #cbd5e1;
 }
 
-.footer-bar {
-    -fx-background-color: #e2e8f0;
-}
-
-.footer-text {
-    -fx-text-fill: #475569;
-    -fx-font-size: 12px;
+.section-title {
+    -fx-text-fill: #0f172a;
+    -fx-font-family: "Google Sans Flex";
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
 }

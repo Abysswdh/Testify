@@ -76,60 +76,20 @@
                             </children>
                         </HBox>
 
-                        <HBox spacing="20.0" VBox.vgrow="ALWAYS">
-                            <children>
-                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="deck-scroll" HBox.hgrow="ALWAYS">
-                                    <content>
-                                        <GridPane fx:id="deckGrid" hgap="16.0" vgap="16.0">
-                                            <columnConstraints>
-                                                <ColumnConstraints percentWidth="50.0" />
-                                                <ColumnConstraints percentWidth="50.0" />
-                                            </columnConstraints>
-                                            <padding>
-                                                <Insets bottom="6.0" left="2.0" right="6.0" top="2.0" />
-                                            </padding>
-                                        </GridPane>
-                                    </content>
-                                </ScrollPane>
-
-                                <VBox fx:id="inspectorPanel" maxWidth="360.0" minWidth="320.0" prefWidth="345.0" spacing="14.0" styleClass="inspector-card">
-                                    <children>
-                                        <HBox alignment="TOP_LEFT" spacing="10.0">
-                                            <children>
-                                                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                                                    <children>
-                                                        <Label styleClass="inspector-kicker" text="Deck Inspector" />
-                                                        <Label fx:id="inspectorTitleLabel" styleClass="inspector-title" text="Select a deck" wrapText="true" />
-                                                    </children>
-                                                </VBox>
-                                                <Label fx:id="inspectorScoreBadge" styleClass="score-badge" text="Not taken" />
-                                            </children>
-                                        </HBox>
-
-                                        <HBox spacing="24.0" styleClass="inspector-meta-box">
-                                            <children>
-                                                <VBox spacing="2.0">
-                                                    <children>
-                                                        <Label styleClass="meta-caption" text="Author" />
-                                                        <Label fx:id="inspectorAuthorLabel" styleClass="meta-value" text="-" />
-                                                    </children>
-                                                </VBox>
-                                                <VBox spacing="2.0">
-                                                    <children>
-                                                        <Label styleClass="meta-caption" text="Source File" />
-                                                        <Label fx:id="inspectorSourceLabel" styleClass="meta-value" text="-" />
-                                                    </children>
-                                                </VBox>
-                                            </children>
-                                        </HBox>
-
-                                        <Region VBox.vgrow="ALWAYS" />
-
-                                        <Button fx:id="exportLockedBtn" maxWidth="Infinity" onAction="#handleExportLockedDeck" styleClass="btn-outline" text="Export Locked .tfy" />
-                                    </children>
-                                </VBox>
-                            </children>
-                        </HBox>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="deck-scroll" VBox.vgrow="ALWAYS">
+                            <content>
+                                <GridPane fx:id="deckGrid" hgap="16.0" vgap="16.0">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="33.33" />
+                                        <ColumnConstraints percentWidth="33.33" />
+                                        <ColumnConstraints percentWidth="33.34" />
+                                    </columnConstraints>
+                                    <padding>
+                                        <Insets bottom="6.0" left="2.0" right="6.0" top="2.0" />
+                                    </padding>
+                                </GridPane>
+                            </content>
+                        </ScrollPane>
                     </children>
                 </VBox>
 

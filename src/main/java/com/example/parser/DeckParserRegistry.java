@@ -17,6 +17,7 @@ public class DeckParserRegistry implements DeckParser {
         TfyDeckParser tfyParser = new TfyDeckParser();
         this.fallbackParser = tfyParser;
         this.parsers = List.of(
+                new EncryptedTfyDeckParser(),
                 tfyParser,
                 new CsvDeckParser(),
                 new MarkdownDeckParser());

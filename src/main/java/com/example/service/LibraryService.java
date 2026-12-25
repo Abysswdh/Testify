@@ -9,6 +9,7 @@ import com.example.parser.DeckParser;
 import com.example.parser.DeckParserRegistry;
 import com.example.parser.InvalidDeckFormatException;
 import com.example.parser.TfyDeckParser;
+import com.example.parser.TfyPackageCodec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -219,16 +220,49 @@ public class LibraryService {
     }
 
     public Deck importDeck(Path sourceFile) throws IOException, InvalidDeckFormatException {
-        List<String> lines = Files.readAllLines(sourceFile, StandardCharsets.UTF_8);
-        Path targetPath = resolveUniqueDeckTarget(sourceFile.getFileName().toString());
-        String savedFileName = targetPath.getFileName().toString();
+        // Validate format first (works for both binary encrypted .tfy packages and plain-text files).
+        parser.parse(sourceFile);
 
-        Deck parsedDeck = parser.parse(savedFileName, lines);
+        Path targetPath = resolveUniqueDeckTarget(sourceFile.getFileName().toString());
         Files.createDirectories(decksDir);
         Files.copy(sourceFile, targetPath, StandardCopyOption.REPLACE_EXISTING);
 
+        Deck parsedDeck;
+        try {
+            parsedDeck = parser.parse(targetPath);
+        } catch (IOException | InvalidDeckFormatException e) {
+            Files.deleteIfExists(targetPath);
+            throw e;
+        }
         registerDeck(parsedDeck, true);
         return parsedDeck;
+    }
+
+    public Deck saveCreatedDeck(Deck deck, boolean encrypted) throws IOException, InvalidDeckFormatException {
+        String desiredFileName = toSafeFileName(deck.getTitle()) + ".tfy";
+        Path targetPath = resolveUniqueDeckTarget(desiredFileName);
+        Files.createDirectories(decksDir);
+
+        if (encrypted) {
+            TfyPackageCodec.writeEncrypted(deck, targetPath);
+        } else {
+            Files.writeString(targetPath, TfyDeckParser.serialize(deck), StandardCharsets.UTF_8);
+        }
+
+        Deck savedDeck = parser.parse(targetPath);
+        registerDeck(savedDeck, true);
+        return savedDeck;
+    }
+
+    public void deleteDeck(Deck deck) throws IOException {
+        if (deck == null) {
+            return;
+        }
+        decks.remove(deck);
+        if (deck.getSourceFile() != null) {
+            deckIndex.remove(deck.getSourceFile().toLowerCase(Locale.ROOT));
+            Files.deleteIfExists(decksDir.resolve(deck.getSourceFile()));
+        }
     }
 
     private void registerDeck(Deck deck, boolean prepend) {
@@ -263,7 +297,14 @@ public class LibraryService {
     }
 
     public void exportLockedDeck(Deck deck, Path targetFile) throws IOException {
-        Files.writeString(targetFile, TfyDeckParser.serializeLocked(deck), StandardCharsets.UTF_8);
+        TfyPackageCodec.writeEncrypted(deck, targetFile);
+    }
+
+    private String toSafeFileName(String title) {
+        String slug = title == null ? "" : title.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_")
+                .replaceAll("^_+|_+$", "");
+        return slug.isEmpty() ? "testify_deck" : slug;
     }
 
     private Path resolveUniqueDeckTarget(String originalFileName) {

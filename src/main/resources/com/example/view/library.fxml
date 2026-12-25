@@ -42,6 +42,7 @@
                 <HBox alignment="CENTER" spacing="6.0">
                     <children>
                         <Button fx:id="navLibraryBtn" onAction="#showLibraryTab" styleClass="nav-tab, nav-tab-active" text="Library" />
+                        <Button fx:id="navCreateBtn" onAction="#openDeckCreator" styleClass="nav-tab" text="Create Deck" />
                         <Button fx:id="navHistoryBtn" onAction="#showHistoryTab" styleClass="nav-tab" text="Score History" />
                         <Button fx:id="navFormatBtn" onAction="#showFormatTab" styleClass="nav-tab" text="Deck Format" />
                     </children>
@@ -49,7 +50,12 @@
 
                 <Region HBox.hgrow="ALWAYS" />
 
-                <Button onAction="#handleImportDeck" styleClass="import-header-btn" text="+ Import Deck" />
+                <HBox alignment="CENTER_RIGHT" spacing="8.0">
+                    <children>
+                        <Button fx:id="roleSwitchBtn" onAction="#handleSwitchMode" styleClass="role-pill-student" text="Student ⇄" />
+                        <Button onAction="#handleImportDeck" styleClass="import-header-btn" text="+ Import Deck" />
+                    </children>
+                </HBox>
             </children>
         </HBox>
     </top>

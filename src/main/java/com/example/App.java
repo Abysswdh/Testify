@@ -4,6 +4,8 @@ import com.example.controller.FlashcardController;
 import com.example.controller.LibraryController;
 import com.example.controller.QuizController;
 import com.example.model.Deck;
+import com.example.model.StudentUser;
+import com.example.model.User;
 import com.example.service.LibraryService;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,6 +23,7 @@ import javafx.stage.Stage;
 public class App extends Application {
 
     private static final LibraryService libraryService = new LibraryService();
+    private static User currentUser = new StudentUser();
     private static Scene scene;
 
     @Override
@@ -31,7 +34,7 @@ public class App extends Application {
                 stage.getIcons().add(new Image(iconStream));
             }
         }
-        scene = new Scene(loadFXML("view/library"), 1200, 760);
+        scene = new Scene(loadFXML("view/role_select"), 1200, 760);
         scene.getStylesheets().add(App.class.getResource("styles.css").toExternalForm());
         stage.setTitle("Testify");
         stage.setMinWidth(980);
@@ -42,6 +45,27 @@ public class App extends Application {
 
     public static LibraryService getLibraryService() {
         return libraryService;
+    }
+
+    public static User getCurrentUser() {
+        return currentUser;
+    }
+
+    public static void setCurrentUser(User user) {
+        currentUser = user == null ? new StudentUser() : user;
+    }
+
+    public static void showRoleSelect() throws IOException {
+        scene.setRoot(loadFXML("view/role_select"));
+    }
+
+    public static void enterMode(User user) throws IOException {
+        setCurrentUser(user);
+        showLibrary();
+    }
+
+    public static void openDeckCreator() throws IOException {
+        scene.setRoot(loadFXML("view/creator"));
     }
 
     public static void showLibrary() throws IOException {

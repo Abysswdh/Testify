@@ -3,6 +3,7 @@ package com.example.controller;
 import com.example.App;
 import com.example.model.Deck;
 import com.example.model.QuizRecord;
+import com.example.model.User;
 import com.example.parser.InvalidDeckFormatException;
 import com.example.service.LibraryService;
 import java.io.File;
@@ -12,12 +13,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
@@ -48,15 +51,23 @@ public class LibraryController {
     private static final String ICON_QUIZ = "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11";
     private static final String ICON_COPY = "M9 9h11v11H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1";
     private static final String ICON_LOCK = "M7 11V7a5 5 0 0 1 10 0v4 M5 11h14v10H5z";
+    private static final String ICON_PLUS = "M12 5v14 M5 12h14";
+    private static final String ICON_TRASH = "M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14";
 
     @FXML
     private Button navLibraryBtn;
+
+    @FXML
+    private Button navCreateBtn;
 
     @FXML
     private Button navHistoryBtn;
 
     @FXML
     private Button navFormatBtn;
+
+    @FXML
+    private Button roleSwitchBtn;
 
     @FXML
     private VBox libraryTabView;
@@ -83,11 +94,13 @@ public class LibraryController {
     private Button copyPromptCardBtn;
 
     private final LibraryService libraryService = App.getLibraryService();
+    private final User currentUser = App.getCurrentUser();
     private String activeTopic = TOPIC_ALL;
 
     @FXML
     private void initialize() {
         setupIcons();
+        applyRolePermissions();
 
         searchField.textProperty().addListener((obs, oldVal, newVal) -> renderDeckGrid());
         setupDragAndDrop();
@@ -96,10 +109,23 @@ public class LibraryController {
         refreshHistoryView();
     }
 
+    private void applyRolePermissions() {
+        boolean isTeacher = currentUser.canCreateDeck();
+        navCreateBtn.setVisible(isTeacher);
+        navCreateBtn.setManaged(isTeacher);
+
+        boolean canFormat = currentUser.canAccessFormatTools();
+        navFormatBtn.setVisible(canFormat);
+        navFormatBtn.setManaged(canFormat);
+
+        roleSwitchBtn.setText(currentUser.getRoleName() + " ⇄");
+        roleSwitchBtn.getStyleClass().setAll(isTeacher ? "role-pill-teacher" : "role-pill-student");
+    }
+
     public void selectTab(String tab) {
         if ("HISTORY".equalsIgnoreCase(tab)) {
             showHistoryTab();
-        } else if ("FORMAT".equalsIgnoreCase(tab)) {
+        } else if ("FORMAT".equalsIgnoreCase(tab) && currentUser.canAccessFormatTools()) {
             showFormatTab();
         } else {
             showLibraryTab();
@@ -108,6 +134,7 @@ public class LibraryController {
 
     private void setupIcons() {
         navLibraryBtn.setGraphic(createIcon(ICON_LIBRARY, "icon-primary", 0.72));
+        navCreateBtn.setGraphic(createIcon(ICON_PLUS, "icon-muted", 0.72));
         navHistoryBtn.setGraphic(createIcon(ICON_HISTORY, "icon-muted", 0.72));
         navFormatBtn.setGraphic(createIcon(ICON_CODE, "icon-muted", 0.72));
         copyPromptCardBtn.setGraphic(createIcon(ICON_COPY, "icon-white", 0.7));
@@ -323,15 +350,65 @@ public class LibraryController {
         HBox.setHgrow(quizBtn, Priority.ALWAYS);
         quizBtn.setOnAction(event -> handleStartStudy(deck, true));
 
-        Button exportBtn = new Button();
-        exportBtn.getStyleClass().add("btn-icon");
-        exportBtn.setGraphic(createIcon(ICON_LOCK, "icon-dark", 0.65));
-        exportBtn.setTooltip(new Tooltip("Export Locked .tfy"));
-        exportBtn.setOnAction(event -> exportLockedDeck(deck, exportBtn));
+        actionRow.getChildren().addAll(flashcardsBtn, quizBtn);
 
-        actionRow.getChildren().addAll(flashcardsBtn, quizBtn, exportBtn);
+        if (currentUser.canExportDeck()) {
+            Button exportBtn = new Button();
+            exportBtn.getStyleClass().add("btn-icon");
+            exportBtn.setGraphic(createIcon(ICON_LOCK, "icon-dark", 0.65));
+            exportBtn.setTooltip(new Tooltip("Export Encrypted .tfy"));
+            exportBtn.setOnAction(event -> exportLockedDeck(deck, exportBtn));
+            actionRow.getChildren().add(exportBtn);
+        }
+
+        if (currentUser.canDeleteDeck()) {
+            Button deleteBtn = new Button();
+            deleteBtn.getStyleClass().add("btn-icon-danger");
+            deleteBtn.setGraphic(createIcon(ICON_TRASH, "icon-danger", 0.65));
+            deleteBtn.setTooltip(new Tooltip("Delete Deck"));
+            deleteBtn.setOnAction(event -> confirmDeleteDeck(deck));
+            actionRow.getChildren().add(deleteBtn);
+        }
+
         card.getChildren().addAll(topRow, titleBlock, chipRow, actionRow);
         return card;
+    }
+
+    private void confirmDeleteDeck(Deck deck) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Delete Deck");
+        confirm.setHeaderText(null);
+        confirm.setContentText("Delete \"" + deck.getTitle() + "\" from the local library?");
+        if (deckGrid.getScene() != null) {
+            confirm.initOwner(deckGrid.getScene().getWindow());
+        }
+        Optional<ButtonType> result = confirm.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            try {
+                libraryService.deleteDeck(deck);
+                refreshLibraryView();
+            } catch (IOException e) {
+                showAlert(Alert.AlertType.ERROR, "Delete Failed", e.getMessage());
+            }
+        }
+    }
+
+    @FXML
+    private void openDeckCreator() {
+        try {
+            App.openDeckCreator();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Navigation Error", "Could not open Deck Creator: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleSwitchMode() {
+        try {
+            App.showRoleSelect();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Navigation Error", "Could not switch mode: " + e.getMessage());
+        }
     }
 
     private Label createTypeChip(String text) {

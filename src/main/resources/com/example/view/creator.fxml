@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="root-pane" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.controller.CreatorController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="top-navbar">
+            <padding>
+                <Insets bottom="12.0" left="28.0" right="28.0" top="12.0" />
+            </padding>
+            <children>
+                <Button onAction="#handleBackToLibrary" styleClass="btn-outline" text="← Back to Library" />
+
+                <VBox spacing="1.0">
+                    <children>
+                        <Label styleClass="inspector-kicker" text="Teacher Mode" />
+                        <Label styleClass="meta-value" text="Deck Creator" />
+                    </children>
+                </VBox>
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                    <children>
+                        <Button onAction="#handleSaveToLibrary" styleClass="btn-outline" text="Save to Library" />
+                        <Button onAction="#handleExportPackage" styleClass="btn-primary" text="Export .tfy Package" />
+                    </children>
+                </HBox>
+            </children>
+        </HBox>
+    </top>
+
+    <center>
+        <HBox spacing="20.0" styleClass="page-canvas">
+            <padding>
+                <Insets bottom="20.0" left="28.0" right="28.0" top="22.0" />
+            </padding>
+            <children>
+                <!-- Left Column: Deck Metadata & Add Card Form -->
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" maxWidth="470.0" minWidth="380.0" prefWidth="440.0" styleClass="deck-scroll">
+                    <content>
+                        <VBox spacing="16.0">
+                            <padding>
+                                <Insets bottom="6.0" left="2.0" right="6.0" top="2.0" />
+                            </padding>
+                            <children>
+                                <VBox spacing="10.0" styleClass="inspector-card">
+                                    <children>
+                                        <Label styleClass="deck-title" text="Deck Details" />
+
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <Label styleClass="form-label" text="Deck Title" />
+                                                <TextField fx:id="titleField" promptText="e.g. Database Normalization" styleClass="form-field" />
+                                            </children>
+                                        </VBox>
+
+                                        <HBox spacing="10.0">
+                                            <children>
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <Label styleClass="form-label" text="Author" />
+                                                        <TextField fx:id="authorField" styleClass="form-field" text="Teacher" />
+                                                    </children>
+                                                </VBox>
+                                                <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <Label styleClass="form-label" text="Topic / Category" />
+                                                        <TextField fx:id="topicField" promptText="e.g. Database" styleClass="form-field" />
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+
+                                <VBox spacing="10.0" styleClass="inspector-card">
+                                    <children>
+                                        <Label styleClass="deck-title" text="Add Card" />
+
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <Label styleClass="form-label" text="Card Type" />
+                                                <ComboBox fx:id="typeCombo" maxWidth="Infinity" styleClass="form-field" />
+                                            </children>
+                                        </VBox>
+
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <Label styleClass="form-label" text="Question / Prompt" />
+                                                <TextArea fx:id="promptArea" prefRowCount="3" promptText="Enter your question or flashcard prompt..." styleClass="form-area" wrapText="true" />
+                                            </children>
+                                        </VBox>
+
+                                        <VBox spacing="4.0">
+                                            <children>
+                                                <Label styleClass="form-label" text="Correct Answer" />
+                                                <TextField fx:id="answerField" promptText="Enter the correct answer..." styleClass="form-field" />
+                                            </children>
+                                        </VBox>
+
+                                        <VBox fx:id="mcqDistractorsBox" managed="false" spacing="6.0" visible="false">
+                                            <children>
+                                                <Label styleClass="form-label" text="Distractors (Wrong Options)" />
+                                                <TextField fx:id="distractor1Field" promptText="Wrong option 1" styleClass="form-field" />
+                                                <TextField fx:id="distractor2Field" promptText="Wrong option 2" styleClass="form-field" />
+                                                <TextField fx:id="distractor3Field" promptText="Wrong option 3 (optional)" styleClass="form-field" />
+                                            </children>
+                                        </VBox>
+
+                                        <Button maxWidth="Infinity" onAction="#handleAddCard" styleClass="btn-primary" text="+ Add Card" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+
+                <!-- Right Column: Draft Cards List -->
+                <VBox spacing="12.0" styleClass="inspector-card" HBox.hgrow="ALWAYS">
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label styleClass="deck-title" text="Cards in Deck" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label fx:id="cardCountBadge" styleClass="type-chip" text="0 cards" />
+                            </children>
+                        </HBox>
+
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="deck-scroll" VBox.vgrow="ALWAYS">
+                            <content>
+                                <VBox fx:id="cardsListContainer" spacing="10.0">
+                                    <padding>
+                                        <Insets bottom="4.0" left="2.0" right="6.0" top="2.0" />
+                                    </padding>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </children>
+                </VBox>
+            </children>
+        </HBox>
+    </center>
+</BorderPane>

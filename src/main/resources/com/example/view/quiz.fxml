@@ -11,30 +11,18 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane styleClass="root-pane" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.controller.QuizController">
+<BorderPane fx:id="rootPane" styleClass="root-pane" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.controller.QuizController">
     <top>
         <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="top-navbar">
             <padding>
                 <Insets bottom="12.0" left="28.0" right="28.0" top="12.0" />
             </padding>
             <children>
-                <Button onAction="#handleBackToLibrary" styleClass="btn-outline" text="← Back to Library" />
-
-                <VBox spacing="1.0">
-                    <children>
-                        <Label styleClass="inspector-kicker" text="Graded Quiz Mode" />
-                        <Label fx:id="deckTitleLabel" styleClass="meta-value" text="Deck Title" />
-                    </children>
-                </VBox>
-
+                <Button onAction="#handleBackToLibrary" styleClass="btn-outline" text="← Library" />
+                <Label fx:id="deckTitleLabel" styleClass="meta-value" text="Deck Title" />
                 <Region HBox.hgrow="ALWAYS" />
-
-                <HBox alignment="CENTER_RIGHT" spacing="12.0">
-                    <children>
-                        <Label fx:id="scoreBadge" styleClass="score-badge" text="Score: 0 / 0" />
-                        <Label fx:id="questionCounterLabel" styleClass="deck-count-text" text="Question 1 / 1" />
-                    </children>
-                </HBox>
+                <Label fx:id="scoreBadge" styleClass="badge-green" text="Score: 0 / 0" />
+                <Label fx:id="questionCounterLabel" styleClass="muted-small" text="1 / 1" />
             </children>
         </HBox>
     </top>
@@ -48,38 +36,26 @@
                         <Insets bottom="28.0" left="28.0" right="28.0" top="28.0" />
                     </padding>
                     <children>
-                        <VBox maxWidth="680.0" spacing="8.0">
+                        <ProgressBar fx:id="quizProgressBar" maxWidth="660.0" prefHeight="7.0" progress="0.0" styleClass="study-progress" />
+
+                        <VBox maxWidth="660.0" spacing="18.0" styleClass="study-card">
                             <children>
                                 <HBox alignment="CENTER_LEFT">
                                     <children>
-                                        <Label styleClass="preview-heading" text="Quiz Progress" />
+                                        <Label fx:id="questionTypeBadge" styleClass="badge-blue" text="MCQ" />
                                         <Region HBox.hgrow="ALWAYS" />
-                                        <Label fx:id="progressPercentLabel" styleClass="preview-heading" text="0%" />
-                                    </children>
-                                </HBox>
-                                <ProgressBar fx:id="quizProgressBar" maxWidth="Infinity" prefHeight="7.0" progress="0.0" styleClass="study-progress" />
-                            </children>
-                        </VBox>
-
-                        <VBox maxWidth="680.0" spacing="18.0" styleClass="study-card">
-                            <children>
-                                <HBox alignment="CENTER_LEFT">
-                                    <children>
-                                        <Label fx:id="questionTypeBadge" styleClass="topic-badge" text="MCQ" />
-                                        <Region HBox.hgrow="ALWAYS" />
-                                        <Label fx:id="questionSourceLabel" styleClass="mono-muted" text="deck.tfy" />
+                                        <Label fx:id="shortcutHintLabel" styleClass="muted-small" text="1-4 / A-D · Enter" />
                                     </children>
                                 </HBox>
 
-                                <Label fx:id="questionPromptLabel" styleClass="quiz-prompt" text="Question prompt" wrapText="true" />
-
+                                <Label fx:id="questionPromptLabel" styleClass="quiz-prompt" text="Question" wrapText="true" />
                                 <VBox fx:id="optionsContainer" spacing="10.0" />
 
                                 <HBox alignment="CENTER_LEFT" spacing="12.0">
                                     <children>
-                                        <Label fx:id="feedbackLabel" styleClass="preview-heading" text="Automatic grading enabled" wrapText="true" HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="feedbackLabel" styleClass="muted-small" wrapText="true" HBox.hgrow="ALWAYS" />
                                         <Region HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="submitNextBtn" onAction="#handleSubmitOrNext" styleClass="btn-primary" text="Submit Answer" />
+                                        <Button fx:id="submitNextBtn" onAction="#handleSubmitOrNext" styleClass="btn-primary" text="Submit" />
                                     </children>
                                 </HBox>
                             </children>
@@ -95,33 +71,28 @@
                                 <Insets bottom="32.0" left="28.0" right="28.0" top="32.0" />
                             </padding>
                             <children>
-                                <VBox maxWidth="680.0" spacing="16.0" styleClass="study-card">
+                                <VBox maxWidth="660.0" spacing="16.0" styleClass="study-card">
                                     <children>
                                         <HBox alignment="CENTER_LEFT" spacing="12.0">
                                             <children>
-                                                <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                                                    <children>
-                                                        <Label styleClass="inspector-kicker" text="Quiz Summary" />
-                                                        <Label fx:id="summaryTitleLabel" styleClass="page-title" text="Quiz Complete" wrapText="true" />
-                                                    </children>
-                                                </VBox>
-                                                <Label fx:id="summaryScoreBadge" styleClass="score-badge" text="100% (4/4)" />
+                                                <Label fx:id="summaryTitleLabel" styleClass="page-title" text="Quiz Complete" wrapText="true" HBox.hgrow="ALWAYS" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <Label fx:id="summaryScoreBadge" styleClass="badge-green" text="100%" />
                                             </children>
                                         </HBox>
 
-                                        <Label fx:id="summarySubtitleLabel" styleClass="page-subtitle" text="Your score has been saved to Score History." wrapText="true" />
-
-                                        <VBox fx:id="missedSection" spacing="10.0">
+                                        <VBox fx:id="missedSection" spacing="8.0">
                                             <children>
                                                 <Label styleClass="deck-title" text="Missed Questions" />
-                                                <VBox fx:id="missedItemsContainer" spacing="10.0" />
+                                                <VBox fx:id="missedItemsContainer" spacing="8.0" />
                                             </children>
                                         </VBox>
 
                                         <HBox alignment="CENTER_RIGHT" spacing="10.0">
                                             <children>
-                                                <Button onAction="#handleViewHistory" styleClass="btn-outline" text="View Score History" />
-                                                <Button onAction="#handleRetakeQuiz" styleClass="btn-outline" text="Retake Quiz" />
+                                                <Button onAction="#handleViewHistory" styleClass="btn-outline" text="History" />
+                                                <Button fx:id="retryMissedBtn" onAction="#handleRetryMissed" styleClass="btn-outline" text="Retry Missed" />
+                                                <Button onAction="#handleRetakeQuiz" styleClass="btn-outline" text="Retake All" />
                                                 <Button onAction="#handleBackToLibrary" styleClass="btn-primary" text="Back to Library" />
                                             </children>
                                         </HBox>
@@ -134,17 +105,4 @@
             </children>
         </StackPane>
     </center>
-
-    <bottom>
-        <HBox alignment="CENTER_LEFT" styleClass="footer-bar">
-            <padding>
-                <Insets bottom="9.0" left="28.0" right="28.0" top="9.0" />
-            </padding>
-            <children>
-                <Label fx:id="footerHintLabel" styleClass="footer-text" text="Select an option and submit to grade" />
-                <Region HBox.hgrow="ALWAYS" />
-                <Label styleClass="mono-muted" text="Testify · Graded Quiz" />
-            </children>
-        </HBox>
-    </bottom>
 </BorderPane>

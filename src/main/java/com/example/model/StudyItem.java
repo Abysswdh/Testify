@@ -39,11 +39,7 @@ public abstract class StudyItem {
         return answer.equalsIgnoreCase(userAnswer.trim());
     }
 
-    public String toPreviewPrompt() {
-        return getType().name() + " | " + prompt;
-    }
-
-    public String toPreviewAnswer() {
-        return answer;
+    public String formatDetails() {
+        return "Answer: " + answer;
     }
 }

@@ -3,6 +3,8 @@ package com.example.controller;
 import com.example.App;
 import com.example.model.Deck;
 import com.example.model.QuizRecord;
+import com.example.model.StudentUser;
+import com.example.model.TeacherUser;
 import com.example.model.User;
 import com.example.parser.InvalidDeckFormatException;
 import com.example.service.LibraryService;
@@ -15,13 +17,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
@@ -33,65 +40,31 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
 
 /**
- * Controller for the Testify Library, Score History, and Deck Format views.
+ * Controller for the Testify Library, Score History, and AI Prompt views.
  */
 public class LibraryController {
 
     private static final String TOPIC_ALL = "ALL";
 
-    private static final String ICON_LIBRARY = "M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z";
-    private static final String ICON_HISTORY = "M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2";
-    private static final String ICON_CODE = "M16 18l6-6-6-6 M8 6l-6 6 6 6";
-    private static final String ICON_FLASHCARDS = "M2 7h14v11H2z M6 4h14v11";
-    private static final String ICON_QUIZ = "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11";
-    private static final String ICON_COPY = "M9 9h11v11H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1";
-    private static final String ICON_LOCK = "M7 11V7a5 5 0 0 1 10 0v4 M5 11h14v10H5z";
-    private static final String ICON_PLUS = "M12 5v14 M5 12h14";
-    private static final String ICON_TRASH = "M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14";
+    @FXML private Button navLibraryBtn;
+    @FXML private Button navCreateBtn;
+    @FXML private Button navHistoryBtn;
+    @FXML private Button navFormatBtn;
+    @FXML private Button roleSwitchBtn;
 
-    @FXML
-    private Button navLibraryBtn;
+    @FXML private VBox libraryTabView;
+    @FXML private VBox historyTabView;
+    @FXML private VBox formatTabView;
 
-    @FXML
-    private Button navCreateBtn;
-
-    @FXML
-    private Button navHistoryBtn;
-
-    @FXML
-    private Button navFormatBtn;
-
-    @FXML
-    private Button roleSwitchBtn;
-
-    @FXML
-    private VBox libraryTabView;
-
-    @FXML
-    private VBox historyTabView;
-
-    @FXML
-    private VBox formatTabView;
-
-    @FXML
-    private HBox topicFilterContainer;
-
-    @FXML
-    private TextField searchField;
-
-    @FXML
-    private GridPane deckGrid;
-
-    @FXML
-    private VBox historyRowsContainer;
-
-    @FXML
-    private Button copyPromptCardBtn;
+    @FXML private HBox topicFilterContainer;
+    @FXML private TextField searchField;
+    @FXML private GridPane deckGrid;
+    @FXML private VBox historyRowsContainer;
+    @FXML private Button copyPromptBtn;
 
     private final LibraryService libraryService = App.getLibraryService();
     private final User currentUser = App.getCurrentUser();
@@ -99,31 +72,38 @@ public class LibraryController {
 
     @FXML
     private void initialize() {
-        setupIcons();
         applyRolePermissions();
-
         searchField.textProperty().addListener((obs, oldVal, newVal) -> renderDeckGrid());
         setupDragAndDrop();
-
-        refreshLibraryView();
-        refreshHistoryView();
+        refreshLibrary();
+        refreshHistory();
     }
 
     private void applyRolePermissions() {
         boolean isTeacher = currentUser.canCreateDeck();
+        boolean canStudy = currentUser.canStudy();
+        boolean canFormat = currentUser.canAccessFormatTools();
+
         navCreateBtn.setVisible(isTeacher);
         navCreateBtn.setManaged(isTeacher);
 
-        boolean canFormat = currentUser.canAccessFormatTools();
+        navHistoryBtn.setVisible(canStudy);
+        navHistoryBtn.setManaged(canStudy);
+
         navFormatBtn.setVisible(canFormat);
         navFormatBtn.setManaged(canFormat);
 
-        roleSwitchBtn.setText(currentUser.getRoleName() + " ⇄");
-        roleSwitchBtn.getStyleClass().setAll(isTeacher ? "role-pill-teacher" : "role-pill-student");
+        if (isTeacher) {
+            roleSwitchBtn.setText("Exit Teacher");
+            roleSwitchBtn.getStyleClass().setAll("role-pill-teacher");
+        } else {
+            roleSwitchBtn.setText("Teacher");
+            roleSwitchBtn.getStyleClass().setAll("btn-subtle");
+        }
     }
 
     public void selectTab(String tab) {
-        if ("HISTORY".equalsIgnoreCase(tab)) {
+        if ("HISTORY".equalsIgnoreCase(tab) && currentUser.canStudy()) {
             showHistoryTab();
         } else if ("FORMAT".equalsIgnoreCase(tab) && currentUser.canAccessFormatTools()) {
             showFormatTab();
@@ -132,25 +112,17 @@ public class LibraryController {
         }
     }
 
-    private void setupIcons() {
-        navLibraryBtn.setGraphic(createIcon(ICON_LIBRARY, "icon-primary", 0.72));
-        navCreateBtn.setGraphic(createIcon(ICON_PLUS, "icon-muted", 0.72));
-        navHistoryBtn.setGraphic(createIcon(ICON_HISTORY, "icon-muted", 0.72));
-        navFormatBtn.setGraphic(createIcon(ICON_CODE, "icon-muted", 0.72));
-        copyPromptCardBtn.setGraphic(createIcon(ICON_COPY, "icon-white", 0.7));
-    }
-
-    private void refreshLibraryView() {
+    private void refreshLibrary() {
         renderTopicFilters();
         renderDeckGrid();
     }
 
-    private void refreshHistoryView() {
+    private void refreshHistory() {
         List<QuizRecord> history = libraryService.getHistory();
-
         historyRowsContainer.getChildren().clear();
+
         if (history.isEmpty()) {
-            Label empty = new Label("No completed quiz sessions yet. Take a quiz from the Library to see your history.");
+            Label empty = new Label("No completed quizzes yet.");
             empty.getStyleClass().add("page-subtitle");
             empty.setPadding(new Insets(24));
             historyRowsContainer.getChildren().add(empty);
@@ -168,76 +140,68 @@ public class LibraryController {
         row.getStyleClass().add("history-row");
 
         Label deckLabel = new Label(record.deckTitle());
-        deckLabel.getStyleClass().add("history-deck-name");
-        deckLabel.setMinWidth(260);
-        deckLabel.setPrefWidth(310);
+        deckLabel.getStyleClass().add("meta-value");
+        deckLabel.setMinWidth(240);
         HBox.setHgrow(deckLabel, Priority.ALWAYS);
 
-        Label sourceLabel = new Label(record.sourceFile());
-        sourceLabel.getStyleClass().add("history-source");
-        sourceLabel.setMinWidth(180);
-        sourceLabel.setPrefWidth(210);
-        HBox.setHgrow(sourceLabel, Priority.SOMETIMES);
+        Label fileLabel = new Label(record.sourceFile());
+        fileLabel.getStyleClass().add("mono-muted");
+        fileLabel.setMinWidth(180);
+        fileLabel.setPrefWidth(210);
 
         Label dateLabel = new Label(record.getFormattedDate());
-        dateLabel.getStyleClass().add("history-date");
-        dateLabel.setMinWidth(140);
-        dateLabel.setPrefWidth(160);
+        dateLabel.getStyleClass().add("muted-text");
+        dateLabel.setMinWidth(130);
+        dateLabel.setPrefWidth(140);
 
         Label resultBadge = new Label(record.getResultLabel());
-        resultBadge.getStyleClass().add(record.getPercentage() >= 85 ? "result-pill-green" : "result-pill-blue");
+        resultBadge.getStyleClass().add(record.getPercentage() >= 85 ? "badge-green" : "badge-blue");
         HBox resultBox = new HBox(resultBadge);
         resultBox.setAlignment(Pos.CENTER_LEFT);
         resultBox.setMinWidth(140);
-        resultBox.setPrefWidth(160);
+        resultBox.setPrefWidth(150);
 
-        Button retakeBtn = new Button("Retake Quiz");
-        retakeBtn.getStyleClass().add("retake-btn");
+        Button retakeBtn = new Button("Retake");
+        retakeBtn.getStyleClass().add("btn-primary-sm");
         Deck linkedDeck = libraryService.findDeckBySourceFile(record.sourceFile());
         retakeBtn.setDisable(linkedDeck == null);
-        retakeBtn.setOnAction(event -> {
-            if (linkedDeck != null) {
-                handleStartStudy(linkedDeck, true);
-            }
-        });
+        retakeBtn.setOnAction(event -> startStudy(linkedDeck, true));
 
         HBox actionBox = new HBox(retakeBtn);
         actionBox.setAlignment(Pos.CENTER_RIGHT);
-        actionBox.setMinWidth(115);
-        actionBox.setPrefWidth(120);
+        actionBox.setMinWidth(105);
+        actionBox.setPrefWidth(110);
 
-        row.getChildren().addAll(deckLabel, sourceLabel, dateLabel, resultBox, actionBox);
+        row.getChildren().addAll(deckLabel, fileLabel, dateLabel, resultBox, actionBox);
         return row;
     }
 
     private void renderTopicFilters() {
         topicFilterContainer.getChildren().clear();
-
         List<Deck> decks = libraryService.getDecks();
-        Map<String, Integer> topicCounts = new LinkedHashMap<>();
+        Map<String, Integer> topics = new LinkedHashMap<>();
         for (Deck deck : decks) {
-            topicCounts.merge(deck.getTopic(), 1, Integer::sum);
+            topics.merge(deck.getTopic(), 1, Integer::sum);
         }
-        if (!TOPIC_ALL.equals(activeTopic) && !topicCounts.containsKey(activeTopic)) {
+        if (!TOPIC_ALL.equals(activeTopic) && !topics.containsKey(activeTopic)) {
             activeTopic = TOPIC_ALL;
         }
 
-        topicFilterContainer.getChildren().add(createFilterPill("All Decks (" + decks.size() + ")", TOPIC_ALL));
-        for (String topic : topicCounts.keySet()) {
+        topicFilterContainer.getChildren().add(createFilterPill("All (" + decks.size() + ")", TOPIC_ALL));
+        for (String topic : topics.keySet()) {
             topicFilterContainer.getChildren().add(createFilterPill(topic, topic));
         }
     }
 
-    private Button createFilterPill(String label, String topicKey) {
-        Button button = new Button(label);
-        boolean isActive = topicKey.equals(activeTopic);
-        button.getStyleClass().add(isActive ? "filter-pill-active" : "filter-pill");
-        button.setOnAction(event -> {
-            activeTopic = topicKey;
+    private Button createFilterPill(String label, String key) {
+        Button btn = new Button(label);
+        btn.getStyleClass().add(key.equals(activeTopic) ? "filter-pill-active" : "filter-pill");
+        btn.setOnAction(event -> {
+            activeTopic = key;
             renderTopicFilters();
             renderDeckGrid();
         });
-        return button;
+        return btn;
     }
 
     private void renderDeckGrid() {
@@ -245,14 +209,21 @@ public class LibraryController {
         List<Deck> filtered = getFilteredDecks();
 
         if (filtered.isEmpty()) {
-            VBox emptyCard = createEmptyStateCard();
-            deckGrid.add(emptyCard, 0, 0, 3, 1);
+            VBox empty = new VBox(6);
+            empty.setAlignment(Pos.CENTER);
+            empty.setPadding(new Insets(36));
+            empty.getStyleClass().add("deck-card");
+            Label title = new Label("No matching decks");
+            title.getStyleClass().add("deck-title");
+            Label hint = new Label("Try another search or import a .txt or .tfy deck.");
+            hint.getStyleClass().add("page-subtitle");
+            empty.getChildren().addAll(title, hint);
+            deckGrid.add(empty, 0, 0, 3, 1);
             return;
         }
 
         for (int i = 0; i < filtered.size(); i++) {
-            Deck deck = filtered.get(i);
-            VBox card = createDeckCard(deck);
+            VBox card = createDeckCard(filtered.get(i));
             GridPane.setHgrow(card, Priority.ALWAYS);
             card.setMaxWidth(Double.MAX_VALUE);
             deckGrid.add(card, i % 3, i / 3);
@@ -276,109 +247,92 @@ public class LibraryController {
         return result;
     }
 
-    private VBox createEmptyStateCard() {
-        VBox emptyCard = new VBox(8);
-        emptyCard.setAlignment(Pos.CENTER);
-        emptyCard.setPadding(new Insets(36));
-        emptyCard.getStyleClass().add("deck-card");
-
-        Label title = new Label("No matching decks found");
-        title.getStyleClass().add("deck-title");
-
-        Label subtitle = new Label("Try another search term, switch topic filters, or import a .tfy / .txt file.");
-        subtitle.getStyleClass().add("page-subtitle");
-        subtitle.setWrapText(true);
-
-        emptyCard.getChildren().addAll(title, subtitle);
-        return emptyCard;
-    }
-
     private VBox createDeckCard(Deck deck) {
         VBox card = new VBox(12);
         card.getStyleClass().add("deck-card");
 
+        // Row 1: Folder badge (click to move), optional score badge, card count
         HBox topRow = new HBox(8);
         topRow.setAlignment(Pos.CENTER_LEFT);
-        Label topicBadge = new Label(deck.getTopic());
-        topicBadge.getStyleClass().add("topic-badge");
+        Button folderBtn = new Button(deck.getTopic() + " ▾");
+        folderBtn.getStyleClass().add("badge-folder-btn");
+        folderBtn.setTooltip(new Tooltip("Move to another folder"));
+        folderBtn.setOnAction(event -> handleMoveDeck(deck));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        topRow.getChildren().addAll(topicBadge, spacer);
+        topRow.getChildren().addAll(folderBtn, spacer);
 
-        if (deck.getLastQuizScore() != null) {
-            Label scoreBadge = new Label(deck.getLastQuizScore() + "% Quiz");
-            scoreBadge.getStyleClass().add("score-badge");
-            scoreBadge.setMinWidth(Region.USE_PREF_SIZE);
+        if (currentUser.canStudy() && deck.getLastQuizScore() != null) {
+            Label scoreBadge = new Label(deck.getLastQuizScore() + "%");
+            scoreBadge.getStyleClass().add("badge-green");
             topRow.getChildren().add(scoreBadge);
         }
-
         Label countLabel = new Label(deck.getCardCount() + (deck.getCardCount() == 1 ? " card" : " cards"));
-        countLabel.getStyleClass().add("deck-count-text");
-        countLabel.setMinWidth(Region.USE_PREF_SIZE);
+        countLabel.getStyleClass().add("muted-small");
         topRow.getChildren().add(countLabel);
 
-        VBox titleBlock = new VBox(4);
+        // Row 2: Title and compact subtitle
+        int quizCount = deck.getMcqCount() + deck.getShortCount();
         Label titleLabel = new Label(deck.getTitle());
         titleLabel.getStyleClass().add("deck-title");
         titleLabel.setWrapText(true);
+        Label subtitleLabel = new Label(
+                deck.getAuthor() + " · " + deck.getFlashCount() + " Flash · " + quizCount + " Quiz");
+        subtitleLabel.getStyleClass().add("muted-small");
+        VBox titleBox = new VBox(4, titleLabel, subtitleLabel);
 
-        Label authorLabel = new Label("By " + deck.getAuthor() + " · " + deck.getSourceFile());
-        authorLabel.getStyleClass().add("deck-subtitle");
-        titleBlock.getChildren().addAll(titleLabel, authorLabel);
+        card.getChildren().addAll(topRow, titleBox);
 
-        HBox chipRow = new HBox(6);
-        chipRow.setAlignment(Pos.CENTER_LEFT);
-        chipRow.getChildren().addAll(
-                createTypeChip(deck.getFlashCount() + " FLASH"),
-                createTypeChip(deck.getMcqCount() + " MCQ"),
-                createTypeChip(deck.getShortCount() + " SHORT"));
+        if (currentUser.canStudy()) {
+            // Student Mode: Flashcards & Quiz
+            Button flashcardsBtn = new Button("Flashcards");
+            flashcardsBtn.getStyleClass().add("btn-outline");
+            flashcardsBtn.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(flashcardsBtn, Priority.ALWAYS);
+            flashcardsBtn.setOnAction(event -> startStudy(deck, false));
 
-        HBox actionRow = new HBox(8);
-        actionRow.setAlignment(Pos.CENTER);
+            Button quizBtn = new Button("Quiz");
+            quizBtn.getStyleClass().add("btn-primary");
+            quizBtn.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(quizBtn, Priority.ALWAYS);
+            quizBtn.setOnAction(event -> startStudy(deck, true));
 
-        Button flashcardsBtn = new Button("Flashcards");
-        flashcardsBtn.getStyleClass().add("btn-outline");
-        flashcardsBtn.setGraphic(createIcon(ICON_FLASHCARDS, "icon-dark", 0.65));
-        flashcardsBtn.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(flashcardsBtn, Priority.ALWAYS);
-        flashcardsBtn.setOnAction(event -> handleStartStudy(deck, false));
+            card.getChildren().add(new HBox(8, flashcardsBtn, quizBtn));
+        } else {
+            // Teacher Mode: Preview & Edit, Export .tfy, and Delete
+            Button editBtn = new Button("Preview & Edit");
+            editBtn.getStyleClass().add("btn-outline");
+            editBtn.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(editBtn, Priority.ALWAYS);
+            editBtn.setOnAction(event -> openDeckEditor(deck));
 
-        Button quizBtn = new Button("Quiz");
-        quizBtn.getStyleClass().add("btn-primary");
-        quizBtn.setGraphic(createIcon(ICON_QUIZ, "icon-white", 0.65));
-        quizBtn.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(quizBtn, Priority.ALWAYS);
-        quizBtn.setOnAction(event -> handleStartStudy(deck, true));
-
-        actionRow.getChildren().addAll(flashcardsBtn, quizBtn);
-
-        if (currentUser.canExportDeck()) {
-            Button exportBtn = new Button();
-            exportBtn.getStyleClass().add("btn-icon");
-            exportBtn.setGraphic(createIcon(ICON_LOCK, "icon-dark", 0.65));
-            exportBtn.setTooltip(new Tooltip("Export Encrypted .tfy"));
+            Button exportBtn = new Button("Export .tfy");
+            exportBtn.getStyleClass().add("btn-primary");
+            exportBtn.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(exportBtn, Priority.ALWAYS);
             exportBtn.setOnAction(event -> exportLockedDeck(deck, exportBtn));
-            actionRow.getChildren().add(exportBtn);
-        }
 
-        if (currentUser.canDeleteDeck()) {
-            Button deleteBtn = new Button();
-            deleteBtn.getStyleClass().add("btn-icon-danger");
-            deleteBtn.setGraphic(createIcon(ICON_TRASH, "icon-danger", 0.65));
-            deleteBtn.setTooltip(new Tooltip("Delete Deck"));
+            card.getChildren().add(new HBox(8, editBtn, exportBtn));
+
+            Region rowSpacer = new Region();
+            HBox.setHgrow(rowSpacer, Priority.ALWAYS);
+            Button deleteBtn = new Button("Delete");
+            deleteBtn.getStyleClass().add("btn-danger-subtle");
             deleteBtn.setOnAction(event -> confirmDeleteDeck(deck));
-            actionRow.getChildren().add(deleteBtn);
+            HBox teacherRow = new HBox(8, rowSpacer, deleteBtn);
+            teacherRow.setAlignment(Pos.CENTER_RIGHT);
+            card.getChildren().add(teacherRow);
         }
 
-        card.getChildren().addAll(topRow, titleBlock, chipRow, actionRow);
         return card;
     }
 
     private void confirmDeleteDeck(Deck deck) {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete \"" + deck.getTitle() + "\" from the library?",
+                ButtonType.OK, ButtonType.CANCEL);
         confirm.setTitle("Delete Deck");
         confirm.setHeaderText(null);
-        confirm.setContentText("Delete \"" + deck.getTitle() + "\" from the local library?");
         if (deckGrid.getScene() != null) {
             confirm.initOwner(deckGrid.getScene().getWindow());
         }
@@ -386,41 +340,17 @@ public class LibraryController {
         if (result.isPresent() && result.get() == ButtonType.OK) {
             try {
                 libraryService.deleteDeck(deck);
-                refreshLibraryView();
+                refreshLibrary();
             } catch (IOException e) {
                 showAlert(Alert.AlertType.ERROR, "Delete Failed", e.getMessage());
             }
         }
     }
 
-    @FXML
-    private void openDeckCreator() {
-        try {
-            App.openDeckCreator();
-        } catch (IOException e) {
-            showAlert(Alert.AlertType.ERROR, "Navigation Error", "Could not open Deck Creator: " + e.getMessage());
-        }
-    }
-
-    @FXML
-    private void handleSwitchMode() {
-        try {
-            App.showRoleSelect();
-        } catch (IOException e) {
-            showAlert(Alert.AlertType.ERROR, "Navigation Error", "Could not switch mode: " + e.getMessage());
-        }
-    }
-
-    private Label createTypeChip(String text) {
-        Label chip = new Label(text);
-        chip.getStyleClass().add("type-chip");
-        return chip;
-    }
-
     private void setupDragAndDrop() {
         libraryTabView.setOnDragOver(event -> {
             Dragboard db = event.getDragboard();
-            if (db.hasFiles() && hasSupportedDeckFile(db.getFiles())) {
+            if (db.hasFiles() && db.getFiles().stream().anyMatch(this::isSupportedFile)) {
                 event.acceptTransferModes(TransferMode.COPY);
             }
             event.consume();
@@ -431,7 +361,7 @@ public class LibraryController {
             boolean success = false;
             if (db.hasFiles()) {
                 for (File file : db.getFiles()) {
-                    if (isSupportedDeckFile(file)) {
+                    if (isSupportedFile(file)) {
                         importDeckFile(file);
                         success = true;
                         break;
@@ -443,76 +373,130 @@ public class LibraryController {
         });
     }
 
-    private boolean hasSupportedDeckFile(List<File> files) {
-        return files.stream().anyMatch(this::isSupportedDeckFile);
-    }
-
-    private boolean isSupportedDeckFile(File file) {
-        String lower = file.getName().toLowerCase(Locale.ROOT);
-        return file.isFile() && (lower.endsWith(".tfy")
-                || lower.endsWith(".txt")
-                || lower.endsWith(".csv")
-                || lower.endsWith(".tsv")
-                || lower.endsWith(".md"));
+    private boolean isSupportedFile(File file) {
+        String name = file.getName().toLowerCase(Locale.ROOT);
+        return file.isFile() && (name.endsWith(".tfy") || name.endsWith(".txt")
+                || name.endsWith(".csv") || name.endsWith(".tsv") || name.endsWith(".md"));
     }
 
     @FXML
     private void handleImportDeck() {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Import Study Deck");
-        fileChooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter(
-                        "Supported Study Decks (*.tfy, *.txt, *.csv, *.tsv, *.md)",
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Import Study Deck");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Study Decks (*.tfy, *.txt, *.csv, *.tsv, *.md)",
                         "*.tfy", "*.txt", "*.csv", "*.tsv", "*.md"),
-                new FileChooser.ExtensionFilter("Testify Decks (*.tfy, *.txt)", "*.tfy", "*.txt"),
-                new FileChooser.ExtensionFilter("CSV / TSV Decks (*.csv, *.tsv)", "*.csv", "*.tsv"),
-                new FileChooser.ExtensionFilter("Markdown Notes (*.md)", "*.md"),
                 new FileChooser.ExtensionFilter("All Files (*.*)", "*.*"));
-
-        File selectedFile = fileChooser.showOpenDialog(deckGrid.getScene().getWindow());
-        if (selectedFile != null) {
-            importDeckFile(selectedFile);
-        }
-    }
-
-    private void exportLockedDeck(Deck deck, Button exportBtn) {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Export Locked .tfy Deck");
-        fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Testify Locked Deck (*.tfy)", "*.tfy"));
-
-        String baseName = deck.getSourceFile();
-        int dotIndex = baseName.lastIndexOf('.');
-        String stem = dotIndex > 0 ? baseName.substring(0, dotIndex) : baseName;
-        fileChooser.setInitialFileName(stem + "_locked.tfy");
-
-        File targetFile = fileChooser.showSaveDialog(deckGrid.getScene().getWindow());
-        if (targetFile == null) {
-            return;
-        }
-
-        try {
-            libraryService.exportLockedDeck(deck, targetFile.toPath());
-            if (!exportBtn.getStyleClass().contains("btn-icon-done")) {
-                exportBtn.getStyleClass().add("btn-icon-done");
-            }
-            PauseTransition reset = new PauseTransition(Duration.seconds(2));
-            reset.setOnFinished(event -> exportBtn.getStyleClass().remove("btn-icon-done"));
-            reset.play();
-        } catch (IOException e) {
-            showAlert(Alert.AlertType.ERROR, "Export Failed", e.getMessage());
+        File file = chooser.showOpenDialog(deckGrid.getScene().getWindow());
+        if (file != null) {
+            importDeckFile(file);
         }
     }
 
     private void importDeckFile(File file) {
         try {
-            libraryService.importDeck(file.toPath());
+            Deck preview = libraryService.previewImport(file.toPath());
+            String suggested = (preview.getTopic() != null && !"General".equalsIgnoreCase(preview.getTopic()))
+                    ? preview.getTopic()
+                    : (!TOPIC_ALL.equals(activeTopic) ? activeTopic : "General");
+            Optional<String> chosen = promptFolder(
+                    "Import Deck",
+                    "Choose a folder for \"" + preview.getTitle() + "\":",
+                    suggested);
+            if (chosen.isEmpty()) {
+                return;
+            }
+            libraryService.importDeck(file.toPath(), chosen.get());
             activeTopic = TOPIC_ALL;
             searchField.clear();
             showLibraryTab();
-            refreshLibraryView();
+            refreshLibrary();
         } catch (IOException | InvalidDeckFormatException e) {
             showAlert(Alert.AlertType.ERROR, "Import Failed", e.getMessage());
+        }
+    }
+
+    private void handleMoveDeck(Deck deck) {
+        Optional<String> chosen = promptFolder(
+                "Move Deck",
+                "Move \"" + deck.getTitle() + "\" to folder:",
+                deck.getTopic());
+        if (chosen.isEmpty()) {
+            return;
+        }
+        try {
+            libraryService.moveDeck(deck, chosen.get());
+            refreshLibrary();
+        } catch (IOException | InvalidDeckFormatException e) {
+            showAlert(Alert.AlertType.ERROR, "Move Failed", e.getMessage());
+        }
+    }
+
+    private Optional<String> promptFolder(String title, String header, String defaultFolder) {
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.setHeaderText(header);
+        if (deckGrid.getScene() != null) {
+            dialog.initOwner(deckGrid.getScene().getWindow());
+        }
+
+        ButtonType saveType = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveType, ButtonType.CANCEL);
+
+        ComboBox<String> combo = new ComboBox<>();
+        combo.setEditable(true);
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.getStyleClass().add("form-field");
+        List<String> folders = libraryService.getFolders();
+        combo.getItems().addAll(folders);
+        if (defaultFolder != null && !defaultFolder.isBlank()
+                && folders.stream().noneMatch(f -> f.equalsIgnoreCase(defaultFolder))) {
+            combo.getItems().add(defaultFolder);
+        }
+        String initial = (defaultFolder == null || defaultFolder.isBlank()) ? "General" : defaultFolder;
+        combo.setValue(initial);
+        combo.getEditor().setText(initial);
+
+        Label hint = new Label("Pick an existing folder or type a new name.");
+        hint.getStyleClass().add("muted-small");
+
+        VBox content = new VBox(8, combo, hint);
+        content.setPadding(new Insets(8, 0, 0, 0));
+        content.setPrefWidth(320);
+        dialog.getDialogPane().setContent(content);
+
+        Platform.runLater(() -> {
+            combo.getEditor().requestFocus();
+            combo.getEditor().selectAll();
+        });
+        dialog.setResultConverter(btn -> {
+            if (btn != saveType) {
+                return null;
+            }
+            String typed = combo.getEditor().getText();
+            return (typed == null || typed.isBlank()) ? "General" : typed.trim();
+        });
+        return dialog.showAndWait();
+    }
+
+    private void exportLockedDeck(Deck deck, Button exportBtn) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export Encrypted .tfy Deck");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Testify Deck (*.tfy)", "*.tfy"));
+
+        String name = deck.getSourceFile();
+        int dot = name.lastIndexOf('.');
+        chooser.setInitialFileName((dot > 0 ? name.substring(0, dot) : name) + "_locked.tfy");
+
+        File target = chooser.showSaveDialog(deckGrid.getScene().getWindow());
+        if (target == null) {
+            return;
+        }
+        try {
+            libraryService.exportLockedDeck(deck, target.toPath());
+            flashButtonText(exportBtn, "Exported!", "Export .tfy");
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Export Failed", e.getMessage());
         }
     }
 
@@ -521,10 +505,71 @@ public class LibraryController {
         ClipboardContent content = new ClipboardContent();
         content.putString(libraryService.getAiPromptTemplate());
         Clipboard.getSystemClipboard().setContent(content);
-        flashButtonText(copyPromptCardBtn, "Copied!", "Copy AI Prompt");
+        flashButtonText(copyPromptBtn, "Copied!", "Copy AI Prompt");
     }
 
-    private void handleStartStudy(Deck deck, boolean quizMode) {
+    @FXML
+    private void openDeckCreator() {
+        try {
+            App.openDeckCreator();
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Navigation Error", e.getMessage());
+        }
+    }
+
+    private void openDeckEditor(Deck deck) {
+        try {
+            App.openDeckEditor(deck);
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Navigation Error", e.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleSwitchMode() {
+        try {
+            if (currentUser.canCreateDeck()) {
+                App.enterMode(new StudentUser());
+                return;
+            }
+            Optional<String> entered = promptTeacherPin();
+            if (entered.isEmpty()) {
+                return;
+            }
+            if (libraryService.verifyTeacherPin(entered.get())) {
+                App.enterMode(new TeacherUser());
+            } else {
+                showAlert(Alert.AlertType.ERROR, "Access Denied", "Incorrect Teacher PIN.");
+            }
+        } catch (IOException e) {
+            showAlert(Alert.AlertType.ERROR, "Navigation Error", e.getMessage());
+        }
+    }
+
+    private Optional<String> promptTeacherPin() {
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle("Teacher Access");
+        dialog.setHeaderText("Enter Teacher PIN to unlock Teacher Mode.");
+        if (deckGrid.getScene() != null) {
+            dialog.initOwner(deckGrid.getScene().getWindow());
+        }
+
+        ButtonType unlockType = new ButtonType("Unlock", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(unlockType, ButtonType.CANCEL);
+
+        PasswordField pinField = new PasswordField();
+        pinField.setPromptText("PIN");
+        pinField.getStyleClass().add("form-field");
+        VBox content = new VBox(8, pinField);
+        content.setPadding(new Insets(8, 0, 0, 0));
+        dialog.getDialogPane().setContent(content);
+
+        Platform.runLater(pinField::requestFocus);
+        dialog.setResultConverter(btn -> btn == unlockType ? pinField.getText() : null);
+        return dialog.showAndWait();
+    }
+
+    private void startStudy(Deck deck, boolean quizMode) {
         try {
             if (quizMode) {
                 App.openQuizMode(deck);
@@ -532,24 +577,26 @@ public class LibraryController {
                 App.openFlashcardMode(deck);
             }
         } catch (IOException e) {
-            showAlert(Alert.AlertType.ERROR, "Navigation Error", "Could not open study view: " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Navigation Error", e.getMessage());
         }
     }
 
-    @FXML
-    private void showLibraryTab() {
-        switchTab(libraryTabView, navLibraryBtn);
-    }
+    @FXML private void showLibraryTab() { switchTab(libraryTabView, navLibraryBtn); }
+    @FXML private void showHistoryTab() { refreshHistory(); switchTab(historyTabView, navHistoryBtn); }
+    @FXML private void showFormatTab() { switchTab(formatTabView, navFormatBtn); }
 
-    @FXML
-    private void showHistoryTab() {
-        refreshHistoryView();
-        switchTab(historyTabView, navHistoryBtn);
-    }
-
-    @FXML
-    private void showFormatTab() {
-        switchTab(formatTabView, navFormatBtn);
+    private void switchTab(VBox target, Button activeBtn) {
+        for (VBox view : List.of(libraryTabView, historyTabView, formatTabView)) {
+            boolean show = view == target;
+            view.setVisible(show);
+            view.setManaged(show);
+        }
+        for (Button btn : List.of(navLibraryBtn, navHistoryBtn, navFormatBtn)) {
+            btn.getStyleClass().remove("nav-tab-active");
+        }
+        if (!activeBtn.getStyleClass().contains("nav-tab-active")) {
+            activeBtn.getStyleClass().add("nav-tab-active");
+        }
     }
 
     private void flashButtonText(Button button, String tempText, String originalText) {
@@ -568,34 +615,5 @@ public class LibraryController {
             alert.initOwner(deckGrid.getScene().getWindow());
         }
         alert.showAndWait();
-    }
-
-    private void switchTab(VBox targetView, Button activeButton) {
-        List<VBox> views = List.of(libraryTabView, historyTabView, formatTabView);
-        for (VBox view : views) {
-            boolean show = view == targetView;
-            view.setVisible(show);
-            view.setManaged(show);
-        }
-
-        List<Button> navButtons = List.of(navLibraryBtn, navHistoryBtn, navFormatBtn);
-        for (Button btn : navButtons) {
-            btn.getStyleClass().remove("nav-tab-active");
-            if (btn.getGraphic() instanceof SVGPath icon) {
-                icon.getStyleClass().setAll(btn == activeButton ? "icon-primary" : "icon-muted");
-            }
-        }
-        if (!activeButton.getStyleClass().contains("nav-tab-active")) {
-            activeButton.getStyleClass().add("nav-tab-active");
-        }
-    }
-
-    private SVGPath createIcon(String content, String styleClass, double scale) {
-        SVGPath icon = new SVGPath();
-        icon.setContent(content);
-        icon.setScaleX(scale);
-        icon.setScaleY(scale);
-        icon.getStyleClass().add(styleClass);
-        return icon;
     }
 }

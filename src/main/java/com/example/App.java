@@ -1,5 +1,6 @@
 package com.example;
 
+import com.example.controller.CreatorController;
 import com.example.controller.FlashcardController;
 import com.example.controller.LibraryController;
 import com.example.controller.QuizController;
@@ -34,7 +35,7 @@ public class App extends Application {
                 stage.getIcons().add(new Image(iconStream));
             }
         }
-        scene = new Scene(loadFXML("view/role_select"), 1200, 760);
+        scene = new Scene(loadFXML("view/library"), 1200, 760);
         scene.getStylesheets().add(App.class.getResource("styles.css").toExternalForm());
         stage.setTitle("Testify");
         stage.setMinWidth(980);
@@ -55,10 +56,6 @@ public class App extends Application {
         currentUser = user == null ? new StudentUser() : user;
     }
 
-    public static void showRoleSelect() throws IOException {
-        scene.setRoot(loadFXML("view/role_select"));
-    }
-
     public static void enterMode(User user) throws IOException {
         setCurrentUser(user);
         showLibrary();
@@ -66,6 +63,14 @@ public class App extends Application {
 
     public static void openDeckCreator() throws IOException {
         scene.setRoot(loadFXML("view/creator"));
+    }
+
+    public static void openDeckEditor(Deck deck) throws IOException {
+        FXMLLoader loader = createLoader("view/creator");
+        Parent root = loader.load();
+        CreatorController controller = loader.getController();
+        controller.initDeck(deck);
+        scene.setRoot(root);
     }
 
     public static void showLibrary() throws IOException {
@@ -112,10 +117,6 @@ public class App extends Application {
                 // Fall back to default font if a bundled font cannot be read.
             }
         }
-    }
-
-    static void setRoot(String fxml) throws IOException {
-        scene.setRoot(loadFXML(fxml));
     }
 
     private static Parent loadFXML(String fxml) throws IOException {

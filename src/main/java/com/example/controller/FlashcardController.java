@@ -18,69 +18,29 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * Controller for Anki-style Flashcard Mode with answer reveal and Again/Good re-queueing.
+ * Controller for Anki-style Flashcard Mode with click-to-flip and keyboard shortcuts.
  */
 public class FlashcardController {
 
-    @FXML
-    private BorderPane rootPane;
+    @FXML private BorderPane rootPane;
+    @FXML private Label deckTitleLabel;
+    @FXML private Label goodCountBadge;
+    @FXML private Label againCountBadge;
+    @FXML private Label cardCounterLabel;
 
-    @FXML
-    private Label deckTitleLabel;
+    @FXML private VBox studyMainBox;
+    @FXML private ProgressBar sessionProgressBar;
+    @FXML private Label cardTypeBadge;
+    @FXML private Label cardHintLabel;
+    @FXML private Label promptLabel;
+    @FXML private VBox answerSection;
+    @FXML private Label answerLabel;
+    @FXML private Button showAnswerBtn;
+    @FXML private HBox ratingButtonsBox;
 
-    @FXML
-    private Label goodCountBadge;
-
-    @FXML
-    private Label againCountBadge;
-
-    @FXML
-    private Label cardCounterLabel;
-
-    @FXML
-    private VBox studyMainBox;
-
-    @FXML
-    private Label progressPercentLabel;
-
-    @FXML
-    private ProgressBar sessionProgressBar;
-
-    @FXML
-    private Label cardTypeBadge;
-
-    @FXML
-    private Label cardSideLabel;
-
-    @FXML
-    private Label promptLabel;
-
-    @FXML
-    private VBox answerSection;
-
-    @FXML
-    private Label answerLabel;
-
-    @FXML
-    private Label cardSourceLabel;
-
-    @FXML
-    private Button showAnswerBtn;
-
-    @FXML
-    private HBox ratingButtonsBox;
-
-    @FXML
-    private VBox completionBox;
-
-    @FXML
-    private Label completionTitleLabel;
-
-    @FXML
-    private Label completionSummaryLabel;
-
-    @FXML
-    private Label footerHintLabel;
+    @FXML private VBox completionBox;
+    @FXML private Label completionTitleLabel;
+    @FXML private Label completionSummaryLabel;
 
     private Deck deck;
     private final StudyQueue<StudyItem> studyQueue = new StudyQueue<>();
@@ -105,33 +65,30 @@ public class FlashcardController {
     public void initDeck(Deck deck) {
         this.deck = deck;
         deckTitleLabel.setText(deck.getTitle());
-        cardSourceLabel.setText(deck.getSourceFile());
         startSession();
     }
 
     private void startSession() {
         studyQueue.reset(deck.getFlashcardItems());
-
         studyMainBox.setVisible(true);
         studyMainBox.setManaged(true);
         completionBox.setVisible(false);
         completionBox.setManaged(false);
-
         loadNextCard();
     }
 
     private void loadNextCard() {
-        StudyItem currentItem = studyQueue.next();
-        if (currentItem == null) {
+        StudyItem item = studyQueue.next();
+        if (item == null) {
             showCompletion();
             return;
         }
 
         answerRevealed = false;
-        cardTypeBadge.setText(currentItem.getType().name());
-        cardSideLabel.setText("Prompt");
-        promptLabel.setText(currentItem.getPrompt());
-        answerLabel.setText(currentItem.getAnswer());
+        cardTypeBadge.setText(item.getType().name());
+        cardHintLabel.setText("Click card or Space to flip");
+        promptLabel.setText(item.getPrompt());
+        answerLabel.setText(item.getAnswer());
 
         answerSection.setVisible(false);
         answerSection.setManaged(false);
@@ -140,24 +97,25 @@ public class FlashcardController {
         ratingButtonsBox.setVisible(false);
         ratingButtonsBox.setManaged(false);
 
-        footerHintLabel.setText("Active recall · Press Show Answer to reveal");
         updateProgressUI();
     }
 
     private void updateProgressUI() {
-        int goodCount = studyQueue.getMasteredCount();
-        int againCount = studyQueue.getRequeueCount();
-        int totalCards = studyQueue.getTotalCount();
+        int good = studyQueue.getMasteredCount();
+        int again = studyQueue.getRequeueCount();
+        int total = studyQueue.getTotalCount();
 
-        goodCountBadge.setText("Good: " + goodCount);
-        againCountBadge.setText("Again: " + againCount);
+        goodCountBadge.setText("Good: " + good);
+        againCountBadge.setText("Again: " + again);
+        cardCounterLabel.setText(Math.min(good + 1, Math.max(total, 1)) + " / " + total);
+        sessionProgressBar.setProgress(studyQueue.getProgress());
+    }
 
-        int currentPosition = Math.min(goodCount + 1, Math.max(totalCards, 1));
-        cardCounterLabel.setText("Card " + currentPosition + " / " + totalCards);
-
-        double progress = studyQueue.getProgress();
-        sessionProgressBar.setProgress(progress);
-        progressPercentLabel.setText(Math.round(progress * 100) + "%");
+    @FXML
+    private void handleCardClick() {
+        if (!answerRevealed) {
+            handleShowAnswer();
+        }
     }
 
     @FXML
@@ -166,14 +124,13 @@ public class FlashcardController {
             return;
         }
         answerRevealed = true;
-        cardSideLabel.setText("Answer");
+        cardHintLabel.setText("1: Again · 2: Good");
         answerSection.setVisible(true);
         answerSection.setManaged(true);
         showAnswerBtn.setVisible(false);
         showAnswerBtn.setManaged(false);
         ratingButtonsBox.setVisible(true);
         ratingButtonsBox.setManaged(true);
-        footerHintLabel.setText("Rate recall · 1: Again (re-queue) or 2: Good");
     }
 
     @FXML
@@ -195,40 +152,36 @@ public class FlashcardController {
     }
 
     private void showCompletion() {
-        int goodCount = studyQueue.getMasteredCount();
-        int againCount = studyQueue.getRequeueCount();
-        int totalCards = studyQueue.getTotalCount();
-
-        goodCountBadge.setText("Good: " + goodCount);
-        againCountBadge.setText("Again: " + againCount);
-        cardCounterLabel.setText("Done (" + totalCards + " / " + totalCards + ")");
+        int total = studyQueue.getTotalCount();
+        int again = studyQueue.getRequeueCount();
+        goodCountBadge.setText("Good: " + studyQueue.getMasteredCount());
+        againCountBadge.setText("Again: " + again);
+        cardCounterLabel.setText(total + " / " + total);
         sessionProgressBar.setProgress(1.0);
-        progressPercentLabel.setText("100%");
 
         studyMainBox.setVisible(false);
         studyMainBox.setManaged(false);
         completionBox.setVisible(true);
         completionBox.setManaged(true);
 
-        completionTitleLabel.setText(deck.getTitle() + " Complete");
+        completionTitleLabel.setText(deck.getTitle());
         completionSummaryLabel.setText(
-                "You mastered all " + totalCards + (totalCards == 1 ? " card" : " cards")
-                        + " with " + againCount + (againCount == 1 ? " re-queued review." : " re-queued reviews."));
-        footerHintLabel.setText("Session complete · All cards reviewed");
+                "Mastered " + total + (total == 1 ? " card" : " cards")
+                        + (again > 0 ? " (" + again + " repeated)." : " on the first try."));
     }
 
-    @FXML
-    private void handleStudyAgain() {
-        startSession();
-    }
+    @FXML private void handleStudyAgain() { startSession(); }
 
     @FXML
     private void handleBackToLibrary() {
-        cleanupKeyFilter();
+        if (attachedScene != null) {
+            attachedScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
+            attachedScene = null;
+        }
         try {
             App.showLibrary();
         } catch (IOException ignored) {
-            // Stay on current screen if view loading fails unexpectedly.
+            // Stay on screen if navigation fails.
         }
     }
 
@@ -245,13 +198,6 @@ public class FlashcardController {
         } else if (event.getCode() == KeyCode.DIGIT2 && answerRevealed) {
             event.consume();
             handleGood();
-        }
-    }
-
-    private void cleanupKeyFilter() {
-        if (attachedScene != null) {
-            attachedScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
-            attachedScene = null;
         }
     }
 }

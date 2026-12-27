@@ -1,25 +1,15 @@
 package com.example.model;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 /**
  * Represents a structured study deck containing metadata and study items.
  */
 public class Deck {
 
-    /**
-     * Lightweight preview of a card line shown in the Deck Inspector.
-     */
-    public record CardPreview(String promptLine, String answerLine) {
-    }
-
     private final String title;
     private final String author;
-    private final String topic;
+    private String topic;
     private final String sourceFile;
     private final List<StudyItem> items;
     private Integer lastQuizScore;
@@ -49,6 +39,10 @@ public class Deck {
 
     public String getTopic() {
         return topic;
+    }
+
+    public void setTopic(String topic) {
+        this.topic = (topic == null || topic.isBlank()) ? "General" : topic.trim();
     }
 
     public String getSourceFile() {
@@ -83,9 +77,6 @@ public class Deck {
         this.lastQuizScore = lastQuizScore;
     }
 
-    /**
-     * Returns FLASH items for flashcard mode, falling back to all items if no FLASH cards exist.
-     */
     public List<StudyItem> getFlashcardItems() {
         List<StudyItem> flashItems = items.stream()
                 .filter(item -> item.getType() == StudyItem.Type.FLASH)
@@ -93,56 +84,11 @@ public class Deck {
         return flashItems.isEmpty() ? items : flashItems;
     }
 
-    /**
-     * Returns MCQ and SHORT items for graded quiz mode, falling back to all items if none exist.
-     */
     public List<StudyItem> getQuizItems() {
         List<StudyItem> quizItems = items.stream()
                 .filter(item -> item.getType() == StudyItem.Type.MCQ || item.getType() == StudyItem.Type.SHORT)
                 .toList();
         return quizItems.isEmpty() ? items : quizItems;
-    }
-
-    /**
-     * Selects up to 3 sample previews, preferring one of each card type (FLASH, MCQ, SHORT) when available.
-     */
-    public List<CardPreview> getSampleCards() {
-        Map<StudyItem.Type, StudyItem> firstByType = new EnumMap<>(StudyItem.Type.class);
-        for (StudyItem item : items) {
-            firstByType.putIfAbsent(item.getType(), item);
-        }
-
-        List<StudyItem> chosen = new ArrayList<>();
-        for (StudyItem.Type type : StudyItem.Type.values()) {
-            StudyItem match = firstByType.get(type);
-            if (match != null) {
-                chosen.add(match);
-            }
-        }
-        for (StudyItem item : items) {
-            if (chosen.size() >= 3) {
-                break;
-            }
-            if (!chosen.contains(item)) {
-                chosen.add(item);
-            }
-        }
-
-        return chosen.stream()
-                .limit(3)
-                .map(item -> new CardPreview(item.toPreviewPrompt(), item.toPreviewAnswer()))
-                .toList();
-    }
-
-    public String getFileExtension() {
-        if (sourceFile == null) {
-            return ".tfy";
-        }
-        int dotIndex = sourceFile.lastIndexOf('.');
-        if (dotIndex >= 0 && dotIndex < sourceFile.length() - 1) {
-            return sourceFile.substring(dotIndex).toLowerCase(Locale.ROOT);
-        }
-        return ".tfy";
     }
 
     private int countByType(StudyItem.Type type) {

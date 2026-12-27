@@ -35,6 +35,11 @@ public class StudentUser extends User {
 
     @Override
     public boolean canAccessFormatTools() {
-        return false;
+        return true;
+    }
+
+    @Override
+    public boolean canStudy() {
+        return true;
     }
 }

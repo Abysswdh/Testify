@@ -9,7 +9,6 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.shape.SVGPath?>
 
 <BorderPane fx:id="rootPane" styleClass="root-pane" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.controller.FlashcardController">
     <top>
@@ -18,24 +17,12 @@
                 <Insets bottom="12.0" left="28.0" right="28.0" top="12.0" />
             </padding>
             <children>
-                <Button onAction="#handleBackToLibrary" styleClass="btn-outline" text="← Back to Library" />
-
-                <VBox spacing="1.0">
-                    <children>
-                        <Label styleClass="inspector-kicker" text="Flashcard Mode" />
-                        <Label fx:id="deckTitleLabel" styleClass="meta-value" text="Deck Title" />
-                    </children>
-                </VBox>
-
+                <Button onAction="#handleBackToLibrary" styleClass="btn-outline" text="← Library" />
+                <Label fx:id="deckTitleLabel" styleClass="meta-value" text="Deck Title" />
                 <Region HBox.hgrow="ALWAYS" />
-
-                <HBox alignment="CENTER_RIGHT" spacing="10.0">
-                    <children>
-                        <Label fx:id="goodCountBadge" styleClass="score-badge" text="Good: 0" />
-                        <Label fx:id="againCountBadge" styleClass="score-badge-neutral" text="Again: 0" />
-                        <Label fx:id="cardCounterLabel" styleClass="deck-count-text" text="Card 1 / 1" />
-                    </children>
-                </HBox>
+                <Label fx:id="goodCountBadge" styleClass="badge-green" text="Good: 0" />
+                <Label fx:id="againCountBadge" styleClass="badge-neutral" text="Again: 0" />
+                <Label fx:id="cardCounterLabel" styleClass="muted-small" text="1 / 1" />
             </children>
         </HBox>
     </top>
@@ -43,71 +30,45 @@
     <center>
         <StackPane styleClass="page-canvas">
             <children>
-                <!-- Active Flashcard Session -->
-                <VBox fx:id="studyMainBox" alignment="CENTER" spacing="22.0">
+                <!-- Active Flashcard View -->
+                <VBox fx:id="studyMainBox" alignment="CENTER" spacing="20.0">
                     <padding>
                         <Insets bottom="28.0" left="28.0" right="28.0" top="28.0" />
                     </padding>
                     <children>
-                        <VBox maxWidth="680.0" spacing="8.0">
-                            <children>
-                                <HBox alignment="CENTER_LEFT">
-                                    <children>
-                                        <Label styleClass="preview-heading" text="Session Progress" />
-                                        <Region HBox.hgrow="ALWAYS" />
-                                        <Label fx:id="progressPercentLabel" styleClass="preview-heading" text="0%" />
-                                    </children>
-                                </HBox>
-                                <ProgressBar fx:id="sessionProgressBar" maxWidth="Infinity" prefHeight="7.0" progress="0.0" styleClass="study-progress" />
-                            </children>
-                        </VBox>
+                        <ProgressBar fx:id="sessionProgressBar" maxWidth="660.0" prefHeight="7.0" progress="0.0" styleClass="study-progress" />
 
-                        <VBox maxWidth="680.0" minHeight="310.0" spacing="18.0" styleClass="study-card">
+                        <VBox fx:id="flashcardBox" maxWidth="660.0" minHeight="300.0" onMouseClicked="#handleCardClick" spacing="16.0" styleClass="study-card-clickable">
                             <children>
                                 <HBox alignment="CENTER_LEFT">
                                     <children>
-                                        <Label fx:id="cardTypeBadge" styleClass="topic-badge" text="FLASH" />
+                                        <Label fx:id="cardTypeBadge" styleClass="badge-blue" text="FLASH" />
                                         <Region HBox.hgrow="ALWAYS" />
-                                        <Label fx:id="cardSideLabel" styleClass="preview-heading" text="Prompt" />
+                                        <Label fx:id="cardHintLabel" styleClass="muted-small" text="Click card or Space to flip" />
                                     </children>
                                 </HBox>
 
                                 <VBox alignment="CENTER" spacing="16.0" VBox.vgrow="ALWAYS">
                                     <children>
-                                        <Label fx:id="promptLabel" alignment="CENTER" styleClass="study-prompt" text="Question prompt" textAlignment="CENTER" wrapText="true" />
-                                        <VBox fx:id="answerSection" alignment="CENTER" managed="false" spacing="6.0" styleClass="study-answer-box" visible="false">
+                                        <Label fx:id="promptLabel" alignment="CENTER" styleClass="study-prompt" text="Question" textAlignment="CENTER" wrapText="true" />
+                                        <VBox fx:id="answerSection" alignment="CENTER" managed="false" spacing="6.0" styleClass="soft-box" visible="false">
                                             <children>
-                                                <Label styleClass="inspector-kicker" text="Answer" />
-                                                <Label fx:id="answerLabel" alignment="CENTER" styleClass="study-answer-text" text="Answer text" textAlignment="CENTER" wrapText="true" />
+                                                <Label styleClass="kicker" text="Answer" />
+                                                <Label fx:id="answerLabel" alignment="CENTER" styleClass="study-answer-text" text="Answer" textAlignment="CENTER" wrapText="true" />
                                             </children>
                                         </VBox>
                                     </children>
                                 </VBox>
-
-                                <Region prefHeight="1.0" styleClass="study-card-divider" />
-
-                                <HBox alignment="CENTER_LEFT">
-                                    <children>
-                                        <Label fx:id="cardSourceLabel" styleClass="mono-muted" text="deck.tfy" />
-                                        <Region HBox.hgrow="ALWAYS" />
-                                        <Label styleClass="mono-muted" text="Space: Flip · 1: Again · 2: Good" />
-                                    </children>
-                                </HBox>
                             </children>
                         </VBox>
 
-                        <StackPane maxWidth="680.0">
+                        <StackPane maxWidth="660.0">
                             <children>
-                                <Button fx:id="showAnswerBtn" onAction="#handleShowAnswer" styleClass="import-header-btn" text="Show Answer">
-                                    <graphic>
-                                        <SVGPath content="M2 7h14v11H2z M6 4h14v11" scaleX="0.65" scaleY="0.65" styleClass="icon-white" />
-                                    </graphic>
-                                </Button>
-
+                                <Button fx:id="showAnswerBtn" onAction="#handleShowAnswer" styleClass="import-header-btn" text="Show Answer (Space)" />
                                 <HBox fx:id="ratingButtonsBox" alignment="CENTER" managed="false" spacing="12.0" visible="false">
                                     <children>
-                                        <Button onAction="#handleAgain" styleClass="btn-again" text="1 · Again (Re-queue)" />
-                                        <Button onAction="#handleGood" styleClass="btn-good" text="2 · Good (Mastered)" />
+                                        <Button onAction="#handleAgain" styleClass="btn-again" text="Again (1)" />
+                                        <Button onAction="#handleGood" styleClass="btn-good" text="Good (2)" />
                                     </children>
                                 </HBox>
                             </children>
@@ -115,18 +76,18 @@
                     </children>
                 </VBox>
 
-                <!-- Session Complete Summary -->
+                <!-- Completion Summary -->
                 <VBox fx:id="completionBox" alignment="CENTER" managed="false" visible="false">
                     <padding>
                         <Insets bottom="32.0" left="32.0" right="32.0" top="32.0" />
                     </padding>
                     <children>
-                        <VBox alignment="CENTER" maxWidth="520.0" spacing="16.0" styleClass="study-card">
+                        <VBox alignment="CENTER" maxWidth="480.0" spacing="16.0" styleClass="study-card">
                             <children>
-                                <Label styleClass="score-badge" text="Session Complete" />
-                                <Label fx:id="completionTitleLabel" styleClass="page-title" text="Deck Mastered!" textAlignment="CENTER" wrapText="true" />
+                                <Label styleClass="badge-green" text="Complete" />
+                                <Label fx:id="completionTitleLabel" styleClass="page-title" text="Deck Complete" textAlignment="CENTER" wrapText="true" />
                                 <Label fx:id="completionSummaryLabel" styleClass="page-subtitle" text="Summary" textAlignment="CENTER" wrapText="true" />
-                                <HBox alignment="CENTER" spacing="12.0">
+                                <HBox alignment="CENTER" spacing="10.0">
                                     <children>
                                         <Button onAction="#handleStudyAgain" styleClass="btn-outline" text="Study Again" />
                                         <Button onAction="#handleBackToLibrary" styleClass="btn-primary" text="Back to Library" />
@@ -139,17 +100,4 @@
             </children>
         </StackPane>
     </center>
-
-    <bottom>
-        <HBox alignment="CENTER_LEFT" styleClass="footer-bar">
-            <padding>
-                <Insets bottom="9.0" left="28.0" right="28.0" top="9.0" />
-            </padding>
-            <children>
-                <Label fx:id="footerHintLabel" styleClass="footer-text" text="Active recall · Press Show Answer to reveal" />
-                <Region HBox.hgrow="ALWAYS" />
-                <Label styleClass="mono-muted" text="Testify · Flashcards" />
-            </children>
-        </HBox>
-    </bottom>
 </BorderPane>

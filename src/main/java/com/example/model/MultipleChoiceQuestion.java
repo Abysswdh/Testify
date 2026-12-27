@@ -37,10 +37,10 @@ public class MultipleChoiceQuestion extends StudyItem {
     }
 
     @Override
-    public String toPreviewAnswer() {
+    public String formatDetails() {
         if (distractors.isEmpty()) {
-            return getAnswer();
+            return super.formatDetails();
         }
-        return getAnswer() + " | " + String.join(";", distractors);
+        return super.formatDetails() + "  ·  Wrong: " + String.join(", ", distractors);
     }
 }

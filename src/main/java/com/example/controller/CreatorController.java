@@ -10,6 +10,7 @@ import com.example.parser.InvalidDeckFormatException;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import javafx.fxml.FXML;
@@ -19,7 +20,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -32,75 +32,69 @@ import javafx.stage.FileChooser;
  */
 public class CreatorController {
 
-    @FXML
-    private TextField titleField;
+    @FXML private Label headerTitleLabel;
+    @FXML private Button saveBtn;
 
-    @FXML
-    private TextField authorField;
+    @FXML private TextField titleField;
+    @FXML private TextField authorField;
+    @FXML private ComboBox<String> folderCombo;
 
-    @FXML
-    private TextField topicField;
+    @FXML private ComboBox<StudyItem.Type> typeCombo;
+    @FXML private TextField promptField;
+    @FXML private TextField answerField;
+    @FXML private VBox mcqDistractorsBox;
+    @FXML private TextField distractorsField;
+    @FXML private Label formFeedbackLabel;
 
-    @FXML
-    private ComboBox<StudyItem.Type> typeCombo;
-
-    @FXML
-    private TextArea promptArea;
-
-    @FXML
-    private TextField answerField;
-
-    @FXML
-    private VBox mcqDistractorsBox;
-
-    @FXML
-    private TextField distractor1Field;
-
-    @FXML
-    private TextField distractor2Field;
-
-    @FXML
-    private TextField distractor3Field;
-
-    @FXML
-    private Label cardCountBadge;
-
-    @FXML
-    private VBox cardsListContainer;
+    @FXML private Label cardCountBadge;
+    @FXML private VBox cardsListContainer;
 
     private final List<StudyItem> draftItems = new ArrayList<>();
+    private Deck editingDeck;
+
+    public void initDeck(Deck deck) {
+        this.editingDeck = deck;
+        titleField.setText(deck.getTitle());
+        authorField.setText(deck.getAuthor());
+        folderCombo.setValue(deck.getTopic());
+        folderCombo.getEditor().setText(deck.getTopic());
+        draftItems.clear();
+        draftItems.addAll(deck.getItems());
+        headerTitleLabel.setText("Edit Deck");
+        saveBtn.setText("Save Changes");
+        renderCards();
+    }
 
     @FXML
     private void initialize() {
         typeCombo.getItems().addAll(StudyItem.Type.FLASH, StudyItem.Type.MCQ, StudyItem.Type.SHORT);
         typeCombo.setValue(StudyItem.Type.FLASH);
-        typeCombo.valueProperty().addListener((obs, oldVal, newVal) -> updateMcqVisibility(newVal));
-        updateMcqVisibility(typeCombo.getValue());
+        folderCombo.getItems().setAll(App.getLibraryService().getFolders());
+        typeCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
+            boolean isMcq = newVal == StudyItem.Type.MCQ;
+            mcqDistractorsBox.setVisible(isMcq);
+            mcqDistractorsBox.setManaged(isMcq);
+            hideFeedback();
+        });
         renderCards();
-    }
-
-    private void updateMcqVisibility(StudyItem.Type type) {
-        boolean isMcq = type == StudyItem.Type.MCQ;
-        mcqDistractorsBox.setVisible(isMcq);
-        mcqDistractorsBox.setManaged(isMcq);
     }
 
     @FXML
     private void handleAddCard() {
         StudyItem.Type type = typeCombo.getValue() == null ? StudyItem.Type.FLASH : typeCombo.getValue();
-        String prompt = promptArea.getText() == null ? "" : promptArea.getText().trim();
+        String prompt = promptField.getText() == null ? "" : promptField.getText().trim();
         String answer = answerField.getText() == null ? "" : answerField.getText().trim();
 
         if (prompt.isEmpty() || answer.isEmpty()) {
-            showAlert(Alert.AlertType.WARNING, "Missing Fields", "Please enter both a question/prompt and the correct answer.");
+            showFeedback("Enter both a question and an answer.", true);
             return;
         }
 
         StudyItem item;
         if (type == StudyItem.Type.MCQ) {
-            List<String> distractors = collectDistractors();
+            List<String> distractors = parseDistractors();
             if (distractors.isEmpty()) {
-                showAlert(Alert.AlertType.WARNING, "Missing Options", "Please enter at least one distractor (wrong option) for MCQ.");
+                showFeedback("Add at least one wrong option (separated by ';').", true);
                 return;
             }
             item = new MultipleChoiceQuestion(prompt, answer, distractors);
@@ -111,28 +105,23 @@ public class CreatorController {
         }
 
         draftItems.add(item);
-        clearCardInputs();
+        promptField.clear();
+        answerField.clear();
+        distractorsField.clear();
+        hideFeedback();
+        promptField.requestFocus();
         renderCards();
     }
 
-    private List<String> collectDistractors() {
-        List<String> distractors = new ArrayList<>();
-        for (TextField field : List.of(distractor1Field, distractor2Field, distractor3Field)) {
-            String value = field.getText() == null ? "" : field.getText().trim();
-            if (!value.isEmpty()) {
-                distractors.add(value);
-            }
+    private List<String> parseDistractors() {
+        String raw = distractorsField.getText();
+        if (raw == null || raw.isBlank()) {
+            return List.of();
         }
-        return distractors;
-    }
-
-    private void clearCardInputs() {
-        promptArea.clear();
-        answerField.clear();
-        distractor1Field.clear();
-        distractor2Field.clear();
-        distractor3Field.clear();
-        promptArea.requestFocus();
+        return Arrays.stream(raw.split(";"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     private void renderCards() {
@@ -140,19 +129,13 @@ public class CreatorController {
         cardCountBadge.setText(draftItems.size() + (draftItems.size() == 1 ? " card" : " cards"));
 
         if (draftItems.isEmpty()) {
-            VBox empty = new VBox(6);
+            VBox empty = new VBox(4);
             empty.setAlignment(Pos.CENTER);
-            empty.setPadding(new Insets(36));
-            empty.getStyleClass().add("preview-box");
-
-            Label title = new Label("No cards added yet");
-            title.getStyleClass().add("meta-value");
-
-            Label hint = new Label("Use the form on the left to add FLASH, MCQ, or SHORT cards.");
+            empty.setPadding(new Insets(32));
+            empty.getStyleClass().add("soft-box");
+            Label hint = new Label("Add FLASH, MCQ, or SHORT cards on the left.");
             hint.getStyleClass().add("page-subtitle");
-            hint.setWrapText(true);
-
-            empty.getChildren().addAll(title, hint);
+            empty.getChildren().add(hint);
             cardsListContainer.getChildren().add(empty);
             return;
         }
@@ -161,42 +144,33 @@ public class CreatorController {
             StudyItem item = draftItems.get(i);
             final int index = i;
 
-            VBox row = new VBox(6);
-            row.getStyleClass().add("creator-card-row");
-
             HBox top = new HBox(8);
             top.setAlignment(Pos.CENTER_LEFT);
             Label badge = new Label(item.getType().name());
-            badge.getStyleClass().add("topic-badge");
-            Label numLabel = new Label("#" + (i + 1));
-            numLabel.getStyleClass().add("deck-count-text");
+            badge.getStyleClass().add("badge-blue");
+            Label num = new Label("#" + (i + 1));
+            num.getStyleClass().add("muted-small");
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
-
             Button removeBtn = new Button("Remove");
-            removeBtn.getStyleClass().add("btn-icon-danger");
+            removeBtn.getStyleClass().add("btn-danger-subtle");
             removeBtn.setOnAction(event -> {
                 draftItems.remove(index);
                 renderCards();
             });
-            top.getChildren().addAll(badge, numLabel, spacer, removeBtn);
+            top.getChildren().addAll(badge, num, spacer, removeBtn);
 
             Label promptLabel = new Label(item.getPrompt());
             promptLabel.getStyleClass().add("meta-value");
             promptLabel.setWrapText(true);
 
-            Label answerLabel = new Label("Answer: " + item.getAnswer());
-            answerLabel.getStyleClass().add("feedback-correct");
-            answerLabel.setWrapText(true);
+            // Polymorphic call: MultipleChoiceQuestion overrides formatDetails() to include wrong options.
+            Label detailsLabel = new Label(item.formatDetails());
+            detailsLabel.getStyleClass().add("muted-small");
+            detailsLabel.setWrapText(true);
 
-            row.getChildren().addAll(top, promptLabel, answerLabel);
-            if (item instanceof MultipleChoiceQuestion mcq && !mcq.getDistractors().isEmpty()) {
-                Label distLabel = new Label("Wrong options: " + String.join(" · ", mcq.getDistractors()));
-                distLabel.getStyleClass().add("deck-subtitle");
-                distLabel.setWrapText(true);
-                row.getChildren().add(distLabel);
-            }
-
+            VBox row = new VBox(5, top, promptLabel, detailsLabel);
+            row.getStyleClass().add("creator-card-row");
             cardsListContainer.getChildren().add(row);
         }
     }
@@ -204,20 +178,22 @@ public class CreatorController {
     private Deck buildDraftDeck() {
         String title = titleField.getText() == null ? "" : titleField.getText().trim();
         if (title.isEmpty()) {
-            showAlert(Alert.AlertType.WARNING, "Missing Title", "Please enter a deck title first.");
+            showFeedback("Enter a deck title first.", true);
+            titleField.requestFocus();
             return null;
         }
         if (draftItems.isEmpty()) {
-            showAlert(Alert.AlertType.WARNING, "Empty Deck", "Please add at least one card before saving or exporting.");
+            showFeedback("Add at least one card before saving or exporting.", true);
             return null;
         }
 
         String author = authorField.getText() == null || authorField.getText().trim().isEmpty()
                 ? App.getCurrentUser().getDisplayName()
                 : authorField.getText().trim();
-        String topic = topicField.getText() == null || topicField.getText().trim().isEmpty()
+        String rawFolder = folderCombo.getEditor().getText();
+        String topic = rawFolder == null || rawFolder.trim().isEmpty()
                 ? "General"
-                : topicField.getText().trim();
+                : rawFolder.trim();
 
         String slug = title.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "_")
@@ -234,7 +210,11 @@ public class CreatorController {
             return;
         }
         try {
-            App.getLibraryService().saveCreatedDeck(draft, true);
+            if (editingDeck != null) {
+                App.getLibraryService().updateDeck(editingDeck, draft, true);
+            } else {
+                App.getLibraryService().saveCreatedDeck(draft, true);
+            }
             App.showLibrary();
         } catch (IOException | InvalidDeckFormatException e) {
             showAlert(Alert.AlertType.ERROR, "Save Failed", e.getMessage());
@@ -248,24 +228,18 @@ public class CreatorController {
             return;
         }
 
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Export Encrypted .tfy Package");
-        fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Testify Encrypted Package (*.tfy)", "*.tfy"));
-        fileChooser.setInitialFileName(draft.getSourceFile());
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Export Encrypted .tfy");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Testify Deck (*.tfy)", "*.tfy"));
+        chooser.setInitialFileName(draft.getSourceFile());
 
-        File targetFile = fileChooser.showSaveDialog(cardsListContainer.getScene().getWindow());
-        if (targetFile == null) {
+        File target = chooser.showSaveDialog(cardsListContainer.getScene().getWindow());
+        if (target == null) {
             return;
         }
-
         try {
-            App.getLibraryService().exportLockedDeck(draft, targetFile.toPath());
-            showAlert(
-                    Alert.AlertType.INFORMATION,
-                    "Package Exported",
-                    "Saved encrypted .tfy package to:\n" + targetFile.getAbsolutePath()
-                            + "\n\nThis file is encrypted (TFY1 / AES-256-GCM) and can only be opened inside Testify.");
+            App.getLibraryService().exportLockedDeck(draft, target.toPath());
+            showFeedback("Exported encrypted file: " + target.getName(), false);
         } catch (IOException e) {
             showAlert(Alert.AlertType.ERROR, "Export Failed", e.getMessage());
         }
@@ -278,6 +252,18 @@ public class CreatorController {
         } catch (IOException e) {
             showAlert(Alert.AlertType.ERROR, "Navigation Error", e.getMessage());
         }
+    }
+
+    private void showFeedback(String message, boolean error) {
+        formFeedbackLabel.setText(message);
+        formFeedbackLabel.getStyleClass().setAll(error ? "feedback-wrong" : "feedback-correct");
+        formFeedbackLabel.setVisible(true);
+        formFeedbackLabel.setManaged(true);
+    }
+
+    private void hideFeedback() {
+        formFeedbackLabel.setVisible(false);
+        formFeedbackLabel.setManaged(false);
     }
 
     private void showAlert(Alert.AlertType type, String title, String message) {

@@ -7,82 +7,52 @@ import com.example.model.StudyItem;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.application.Platform;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Controller for Graded Quiz Mode supporting MCQ and Short Answer questions.
+ * Controller for Graded Quiz Mode supporting MCQ, Short Answer, keyboard shortcuts, and Retry Missed.
  */
 public class QuizController {
 
-    private record MissedItem(String prompt, String userAnswer, String correctAnswer) {
+    private record MissedItem(StudyItem item, String userAnswer) {
     }
 
-    @FXML
-    private Label deckTitleLabel;
+    @FXML private BorderPane rootPane;
+    @FXML private Label deckTitleLabel;
+    @FXML private Label scoreBadge;
+    @FXML private Label questionCounterLabel;
 
-    @FXML
-    private Label scoreBadge;
+    @FXML private VBox quizMainBox;
+    @FXML private ProgressBar quizProgressBar;
+    @FXML private Label questionTypeBadge;
+    @FXML private Label shortcutHintLabel;
+    @FXML private Label questionPromptLabel;
+    @FXML private VBox optionsContainer;
+    @FXML private Label feedbackLabel;
+    @FXML private Button submitNextBtn;
 
-    @FXML
-    private Label questionCounterLabel;
-
-    @FXML
-    private VBox quizMainBox;
-
-    @FXML
-    private Label progressPercentLabel;
-
-    @FXML
-    private ProgressBar quizProgressBar;
-
-    @FXML
-    private Label questionTypeBadge;
-
-    @FXML
-    private Label questionSourceLabel;
-
-    @FXML
-    private Label questionPromptLabel;
-
-    @FXML
-    private VBox optionsContainer;
-
-    @FXML
-    private Label feedbackLabel;
-
-    @FXML
-    private Button submitNextBtn;
-
-    @FXML
-    private ScrollPane summaryScrollPane;
-
-    @FXML
-    private Label summaryTitleLabel;
-
-    @FXML
-    private Label summaryScoreBadge;
-
-    @FXML
-    private Label summarySubtitleLabel;
-
-    @FXML
-    private VBox missedSection;
-
-    @FXML
-    private VBox missedItemsContainer;
-
-    @FXML
-    private Label footerHintLabel;
+    @FXML private ScrollPane summaryScrollPane;
+    @FXML private Label summaryTitleLabel;
+    @FXML private Label summaryScoreBadge;
+    @FXML private VBox missedSection;
+    @FXML private VBox missedItemsContainer;
+    @FXML private Button retryMissedBtn;
 
     private Deck deck;
     private List<StudyItem> questions = List.of();
@@ -97,15 +67,30 @@ public class QuizController {
     private String selectedMcqOption;
     private TextField shortAnswerField;
 
+    private final EventHandler<KeyEvent> keyHandler = this::handleKeyPressed;
+    private Scene attachedScene;
+
+    @FXML
+    private void initialize() {
+        rootPane.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (oldScene != null) {
+                oldScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
+            }
+            attachedScene = newScene;
+            if (newScene != null) {
+                newScene.addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
+            }
+        });
+    }
+
     public void initDeck(Deck deck) {
         this.deck = deck;
         deckTitleLabel.setText(deck.getTitle());
-        questionSourceLabel.setText(deck.getSourceFile());
-        startQuiz();
+        startQuiz(deck.getQuizItems());
     }
 
-    private void startQuiz() {
-        questions = deck.getQuizItems();
+    private void startQuiz(List<StudyItem> items) {
+        questions = items;
         missedItems.clear();
         currentIndex = 0;
         answeredCount = 0;
@@ -115,7 +100,6 @@ public class QuizController {
         quizMainBox.setManaged(true);
         summaryScrollPane.setVisible(false);
         summaryScrollPane.setManaged(false);
-
         loadQuestion();
     }
 
@@ -135,35 +119,34 @@ public class QuizController {
         StudyItem item = questions.get(currentIndex);
         questionTypeBadge.setText(item.getType().name());
         questionPromptLabel.setText(item.getPrompt());
-
-        feedbackLabel.setText("Automatic grading enabled");
-        feedbackLabel.getStyleClass().setAll("preview-heading");
+        feedbackLabel.setText("");
+        feedbackLabel.getStyleClass().setAll("muted-small");
 
         if (item instanceof MultipleChoiceQuestion mcq) {
             renderMcqOptions(mcq);
             submitNextBtn.setDisable(true);
-            footerHintLabel.setText("Select an option and submit to grade");
+            shortcutHintLabel.setText("1-4 / A-D · Enter");
         } else {
             renderShortAnswerInput();
             submitNextBtn.setDisable(false);
-            footerHintLabel.setText("Type your answer and press Submit Answer");
+            shortcutHintLabel.setText("Enter to submit");
         }
 
-        submitNextBtn.setText("Submit Answer");
-        updateHeaderAndProgress();
+        submitNextBtn.setText("Submit");
+        updateProgress();
     }
 
     private void renderMcqOptions(MultipleChoiceQuestion mcq) {
         List<String> options = mcq.getShuffledOptions();
         for (int i = 0; i < options.size(); i++) {
-            String optionText = options.get(i);
+            String value = options.get(i);
             String letter = String.valueOf((char) ('A' + i));
 
             HBox row = new HBox(12);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("quiz-option");
 
-            Label textLabel = new Label(optionText);
+            Label textLabel = new Label(value);
             textLabel.getStyleClass().add("quiz-option-text");
             textLabel.setWrapText(true);
             HBox.setHgrow(textLabel, Priority.ALWAYS);
@@ -175,48 +158,44 @@ public class QuizController {
             letterLabel.getStyleClass().add("quiz-option-letter");
 
             row.getChildren().addAll(textLabel, spacer, letterLabel);
-
             final int index = i;
             row.setOnMouseClicked(event -> selectMcqOption(index));
 
             optionRows.add(row);
-            optionValues.add(optionText);
+            optionValues.add(value);
             optionsContainer.getChildren().add(row);
         }
     }
 
     private void renderShortAnswerInput() {
         shortAnswerField = new TextField();
-        shortAnswerField.setPromptText("Type your answer here...");
+        shortAnswerField.setPromptText("Type your answer...");
         shortAnswerField.getStyleClass().add("quiz-short-input");
         shortAnswerField.setOnAction(event -> handleSubmitOrNext());
         optionsContainer.getChildren().add(shortAnswerField);
+        Platform.runLater(shortAnswerField::requestFocus);
     }
 
-    private void selectMcqOption(int selectedIndex) {
-        if (currentGraded) {
+    private void selectMcqOption(int index) {
+        if (currentGraded || index < 0 || index >= optionRows.size()) {
             return;
         }
-        selectedMcqOption = optionValues.get(selectedIndex);
+        selectedMcqOption = optionValues.get(index);
         for (int i = 0; i < optionRows.size(); i++) {
-            HBox row = optionRows.get(i);
-            row.getStyleClass().remove("quiz-option-selected");
-            if (i == selectedIndex) {
-                row.getStyleClass().add("quiz-option-selected");
+            optionRows.get(i).getStyleClass().remove("quiz-option-selected");
+            if (i == index) {
+                optionRows.get(i).getStyleClass().add("quiz-option-selected");
             }
         }
         submitNextBtn.setDisable(false);
     }
 
-    private void updateHeaderAndProgress() {
+    private void updateProgress() {
         scoreBadge.setText("Score: " + correctCount + " / " + answeredCount);
         int total = Math.max(questions.size(), 1);
-        int displayIndex = Math.min(currentIndex + 1, total);
-        questionCounterLabel.setText("Question " + displayIndex + " / " + total);
-
-        double progress = (double) displayIndex / total;
-        quizProgressBar.setProgress(progress);
-        progressPercentLabel.setText(Math.round(progress * 100) + "%");
+        int display = Math.min(currentIndex + 1, total);
+        questionCounterLabel.setText(display + " / " + total);
+        quizProgressBar.setProgress((double) display / total);
     }
 
     @FXML
@@ -225,14 +204,14 @@ public class QuizController {
             return;
         }
         if (!currentGraded) {
-            gradeCurrentQuestion();
+            gradeCurrent();
         } else {
             currentIndex++;
             loadQuestion();
         }
     }
 
-    private void gradeCurrentQuestion() {
+    private void gradeCurrent() {
         StudyItem item = questions.get(currentIndex);
         String userAnswer;
 
@@ -244,7 +223,7 @@ public class QuizController {
         } else {
             userAnswer = shortAnswerField == null ? "" : shortAnswerField.getText().trim();
             if (userAnswer.isEmpty()) {
-                feedbackLabel.setText("Please type an answer before submitting.");
+                feedbackLabel.setText("Type an answer first.");
                 feedbackLabel.getStyleClass().setAll("feedback-wrong");
                 return;
             }
@@ -253,40 +232,31 @@ public class QuizController {
 
         currentGraded = true;
         answeredCount++;
-        boolean isCorrect = item.checkAnswer(userAnswer);
-
-        if (isCorrect) {
+        if (item.checkAnswer(userAnswer)) {
             correctCount++;
             feedbackLabel.setText("Correct!");
             feedbackLabel.getStyleClass().setAll("feedback-correct");
         } else {
-            missedItems.add(new MissedItem(item.getPrompt(), userAnswer, item.getAnswer()));
-            feedbackLabel.setText("Incorrect — Correct answer: " + item.getAnswer());
+            missedItems.add(new MissedItem(item, userAnswer));
+            feedbackLabel.setText("Correct answer: " + item.getAnswer());
             feedbackLabel.getStyleClass().setAll("feedback-wrong");
         }
 
         if (item instanceof MultipleChoiceQuestion) {
-            highlightMcqResults(item);
+            for (int i = 0; i < optionRows.size(); i++) {
+                HBox row = optionRows.get(i);
+                String val = optionValues.get(i);
+                row.getStyleClass().remove("quiz-option-selected");
+                if (item.checkAnswer(val)) {
+                    row.getStyleClass().add("quiz-option-correct");
+                } else if (val.equals(selectedMcqOption)) {
+                    row.getStyleClass().add("quiz-option-wrong");
+                }
+            }
         }
 
         scoreBadge.setText("Score: " + correctCount + " / " + answeredCount);
-        submitNextBtn.setText(currentIndex == questions.size() - 1 ? "Finish Quiz" : "Next Question");
-        footerHintLabel.setText(currentIndex == questions.size() - 1
-                ? "Click Finish Quiz to view your summary"
-                : "Click Next Question to continue");
-    }
-
-    private void highlightMcqResults(StudyItem item) {
-        for (int i = 0; i < optionRows.size(); i++) {
-            HBox row = optionRows.get(i);
-            String value = optionValues.get(i);
-            row.getStyleClass().remove("quiz-option-selected");
-            if (item.checkAnswer(value)) {
-                row.getStyleClass().add("quiz-option-correct");
-            } else if (value.equals(selectedMcqOption)) {
-                row.getStyleClass().add("quiz-option-wrong");
-            }
-        }
+        submitNextBtn.setText(currentIndex == questions.size() - 1 ? "Finish" : "Next");
     }
 
     private void showSummary() {
@@ -295,70 +265,101 @@ public class QuizController {
 
         int pct = total == 0 ? 0 : (int) Math.round((correctCount * 100.0) / total);
         scoreBadge.setText("Score: " + correctCount + " / " + total);
-        questionCounterLabel.setText("Done (" + total + " / " + total + ")");
+        questionCounterLabel.setText(total + " / " + total);
 
         quizMainBox.setVisible(false);
         quizMainBox.setManaged(false);
         summaryScrollPane.setVisible(true);
         summaryScrollPane.setManaged(true);
 
-        summaryTitleLabel.setText(deck.getTitle() + " Complete");
+        summaryTitleLabel.setText(deck.getTitle());
         summaryScoreBadge.setText(pct + "% (" + correctCount + "/" + total + ")");
-        summaryScoreBadge.getStyleClass().setAll(pct >= 85 ? "result-pill-green" : "result-pill-blue");
-        summarySubtitleLabel.setText(
-                "Saved to local Score History (" + deck.getSourceFile() + ").");
+        summaryScoreBadge.getStyleClass().setAll(pct >= 85 ? "badge-green" : "badge-blue");
+
+        boolean hasMissed = !missedItems.isEmpty();
+        missedSection.setVisible(hasMissed);
+        missedSection.setManaged(hasMissed);
+        retryMissedBtn.setVisible(hasMissed);
+        retryMissedBtn.setManaged(hasMissed);
 
         missedItemsContainer.getChildren().clear();
-        if (missedItems.isEmpty()) {
-            missedSection.setVisible(false);
-            missedSection.setManaged(false);
-        } else {
-            missedSection.setVisible(true);
-            missedSection.setManaged(true);
-            for (MissedItem missed : missedItems) {
-                VBox box = new VBox(4);
-                box.getStyleClass().add("preview-box");
-
-                Label prompt = new Label(missed.prompt());
-                prompt.getStyleClass().add("meta-value");
-                prompt.setWrapText(true);
-
-                Label yours = new Label("Your answer: " + missed.userAnswer());
-                yours.getStyleClass().add("feedback-wrong");
-                yours.setWrapText(true);
-
-                Label correct = new Label("Correct answer: " + missed.correctAnswer());
-                correct.getStyleClass().add("feedback-correct");
-                correct.setWrapText(true);
-
-                box.getChildren().addAll(prompt, yours, correct);
-                missedItemsContainer.getChildren().add(box);
-            }
+        for (MissedItem missed : missedItems) {
+            VBox box = new VBox(4);
+            box.getStyleClass().add("soft-box");
+            Label prompt = new Label(missed.item().getPrompt());
+            prompt.getStyleClass().add("meta-value");
+            prompt.setWrapText(true);
+            Label yours = new Label("You: " + missed.userAnswer());
+            yours.getStyleClass().add("feedback-wrong");
+            yours.setWrapText(true);
+            Label correct = new Label("Answer: " + missed.item().getAnswer());
+            correct.getStyleClass().add("feedback-correct");
+            correct.setWrapText(true);
+            box.getChildren().addAll(prompt, yours, correct);
+            missedItemsContainer.getChildren().add(box);
         }
-
-        footerHintLabel.setText("Quiz saved · Review missed questions or retake anytime");
     }
 
+    private void handleKeyPressed(KeyEvent event) {
+        if (!quizMainBox.isVisible()) {
+            return;
+        }
+        KeyCode code = event.getCode();
+        if (code == KeyCode.ENTER && !submitNextBtn.isDisabled()) {
+            event.consume();
+            handleSubmitOrNext();
+            return;
+        }
+        if (currentGraded || shortAnswerField != null) {
+            return;
+        }
+        int optionIdx = switch (code) {
+            case DIGIT1, A -> 0;
+            case DIGIT2, B -> 1;
+            case DIGIT3, C -> 2;
+            case DIGIT4, D -> 3;
+            default -> -1;
+        };
+        if (optionIdx >= 0 && optionIdx < optionRows.size()) {
+            event.consume();
+            selectMcqOption(optionIdx);
+        }
+    }
+
+    private void cleanupKeyFilter() {
+        if (attachedScene != null) {
+            attachedScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
+            attachedScene = null;
+        }
+    }
+
+    @FXML private void handleRetakeQuiz() { startQuiz(deck.getQuizItems()); }
+
     @FXML
-    private void handleRetakeQuiz() {
-        startQuiz();
+    private void handleRetryMissed() {
+        List<StudyItem> retryItems = missedItems.stream().map(MissedItem::item).toList();
+        if (!retryItems.isEmpty()) {
+            startQuiz(retryItems);
+        }
     }
 
     @FXML
     private void handleViewHistory() {
+        cleanupKeyFilter();
         try {
             App.showLibraryTab("HISTORY");
         } catch (IOException ignored) {
-            // Stay on summary if navigation fails unexpectedly.
+            // Stay on summary if navigation fails.
         }
     }
 
     @FXML
     private void handleBackToLibrary() {
+        cleanupKeyFilter();
         try {
             App.showLibrary();
         } catch (IOException ignored) {
-            // Stay on current screen if navigation fails unexpectedly.
+            // Stay on screen if navigation fails.
         }
     }
 }

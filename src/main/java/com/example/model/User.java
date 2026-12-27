@@ -24,4 +24,6 @@ public abstract class User {
     public abstract boolean canDeleteDeck();
 
     public abstract boolean canAccessFormatTools();
+
+    public abstract boolean canStudy();
 }

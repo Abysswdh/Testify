@@ -37,4 +37,9 @@ public class TeacherUser extends User {
     public boolean canAccessFormatTools() {
         return true;
     }
+
+    @Override
+    public boolean canStudy() {
+        return false;
+    }
 }

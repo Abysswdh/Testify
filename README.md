@@ -29,11 +29,6 @@ Inspired by how *osu!* manages downloadable beatmap packages, Testify lets stude
 - **Encrypted `.tfy` Export (`TFY1`):** Export decks as binary encrypted `.tfy` packages (GZIP + AES-256-GCM) that can only be opened inside Testify.
 - **Focused Teacher Workspace:** Flashcards, Quiz, and Score History are hidden in Teacher Mode so teachers focus on authoring, organizing, exporting, and deleting decks.
 
-### Included Starter Decks
-On first launch (when `~/.testify/decks/` is empty), Testify seeds two sample decks:
-1. **Java OOP Fundamentals** (`Computer Science`): 3 `FLASH`, 2 `MCQ`, 1 `SHORT`
-2. **Database Basics** (`Database`): 2 `FLASH`, 2 `MCQ`, 1 `SHORT`
-
 ---
 
 ## Deck Formats
@@ -81,8 +76,6 @@ Created by Teacher Mode (`Save to Library` / `Export .tfy`). Uses a `TFY1` binar
 | **Exception Handling** | Custom checked `InvalidDeckFormatException`, `IOException`, and `GeneralSecurityException` handling across parsers, `TfyPackageCodec`, `AnswerCodec`, and UI controllers. |
 | **Collections** | `ArrayList` (decks, history, draft/missed items), `HashSet` (`masteredItems` in `StudyQueue`), `Hashtable` (`deckIndex` for O(1) lookup in `LibraryService`), plus `HashMap` and `TreeSet`. |
 | **Class Relations** | Composition (`Deck` -> `StudyItem`, `LibraryService` -> `QuizRecord`/`deckIndex`), Aggregation (`DeckParserRegistry` -> `DeckParser`, `StudyQueue` -> `StudyItem`), Association (controllers <-> `Deck`/`LibraryService`), Dependency (parsers -> `AnswerCodec`/`TfyPackageCodec`). |
-
-For the full Indonesian project report (plain text), see [LAPORAN.md](LAPORAN.md).
 
 ---
 
@@ -180,7 +173,6 @@ mvn javafx:run
 Testify/
 ├── pom.xml
 ├── README.md
-├── LAPORAN.md
 └── src/
     └── main/
         ├── java/

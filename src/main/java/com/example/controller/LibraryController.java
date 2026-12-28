@@ -209,13 +209,15 @@ public class LibraryController {
         List<Deck> filtered = getFilteredDecks();
 
         if (filtered.isEmpty()) {
+            boolean noDecksAtAll = libraryService.getDecks().isEmpty();
             VBox empty = new VBox(6);
             empty.setAlignment(Pos.CENTER);
-            empty.setPadding(new Insets(36));
-            empty.getStyleClass().add("deck-card");
-            Label title = new Label("No matching decks");
+            empty.setPadding(new Insets(64, 24, 64, 24));
+            Label title = new Label(noDecksAtAll ? "No decks yet" : "No matching decks");
             title.getStyleClass().add("deck-title");
-            Label hint = new Label("Try another search or import a .txt or .tfy deck.");
+            Label hint = new Label(noDecksAtAll
+                    ? "Click + Import, drag a .txt or .tfy file here, or open Create to make one with AI."
+                    : "Try another search or folder filter.");
             hint.getStyleClass().add("page-subtitle");
             empty.getChildren().addAll(title, hint);
             deckGrid.add(empty, 0, 0, 3, 1);

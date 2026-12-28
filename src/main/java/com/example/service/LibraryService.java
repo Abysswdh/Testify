@@ -1,10 +1,7 @@
 package com.example.service;
 
 import com.example.model.Deck;
-import com.example.model.Flashcard;
-import com.example.model.MultipleChoiceQuestion;
 import com.example.model.QuizRecord;
-import com.example.model.ShortAnswerQuestion;
 import com.example.parser.DeckParser;
 import com.example.parser.DeckParserRegistry;
 import com.example.parser.InvalidDeckFormatException;
@@ -93,21 +90,15 @@ public class LibraryService {
             if (!Files.exists(teacherPinFile)) {
                 Files.writeString(teacherPinFile, DEFAULT_TEACHER_PIN, StandardCharsets.UTF_8);
             }
-            loadOrSeedDecks();
-            loadOrSeedHistory();
+            loadDecks();
+            loadHistory();
             syncDeckScoresFromHistory();
         } catch (IOException ignored) {
-            if (decks.isEmpty()) {
-                for (Deck sample : createSampleDecks()) {
-                    Path target = decksDir.resolve(sanitizeFolderName(sample.getTopic()))
-                            .resolve(sample.getSourceFile());
-                    registerDeck(sample, target, false);
-                }
-            }
+            // Start with an empty in-memory library if storage cannot be initialized.
         }
     }
 
-    private void loadOrSeedDecks() throws IOException {
+    private void loadDecks() throws IOException {
         decks.clear();
         deckIndex.clear();
         deckFiles.clear();
@@ -118,19 +109,6 @@ public class LibraryService {
                     .filter(parser::supports)
                     .sorted()
                     .toList();
-        }
-
-        if (foundFiles.isEmpty()) {
-            for (Deck sample : createSampleDecks()) {
-                String folder = sanitizeFolderName(sample.getTopic());
-                Path folderDir = decksDir.resolve(folder);
-                Files.createDirectories(folderDir);
-                Path target = folderDir.resolve(sample.getSourceFile());
-                Files.writeString(target, TfyDeckParser.serialize(sample), StandardCharsets.UTF_8);
-                sample.setTopic(folder);
-                registerDeck(sample, target, false);
-            }
-            return;
         }
 
         for (Path file : foundFiles) {
@@ -147,12 +125,9 @@ public class LibraryService {
         }
     }
 
-    private void loadOrSeedHistory() throws IOException {
+    private void loadHistory() throws IOException {
         history.clear();
         if (!Files.exists(historyFile)) {
-            history.add(new QuizRecord("Java OOP Fundamentals", "java_oop.tfy", LocalDate.of(2026, 12, 7), 2, 3));
-            history.add(new QuizRecord("Database Basics", "database_basics.tfy", LocalDate.of(2026, 12, 6), 3, 3));
-            saveHistory();
             return;
         }
 
@@ -479,45 +454,5 @@ public class LibraryService {
 
     private String cleanTab(String value) {
         return value == null ? "" : value.replace('\t', ' ').replace('\n', ' ').trim();
-    }
-
-    private List<Deck> createSampleDecks() {
-        Deck javaOop = new Deck(
-                "Java OOP Fundamentals",
-                "Group 8",
-                "Computer Science",
-                "java_oop.tfy",
-                List.of(
-                        new Flashcard("What is encapsulation?",
-                                "Bundling data and methods while hiding internal state."),
-                        new Flashcard("What is polymorphism?",
-                                "One parent or interface reference invoking subclass behavior."),
-                        new Flashcard("What is the difference between an abstract class and an interface?",
-                                "Abstract classes hold state; interfaces define contracts."),
-                        new MultipleChoiceQuestion("Which keyword inherits a class in Java?",
-                                "extends", List.of("implements", "inherits", "super")),
-                        new MultipleChoiceQuestion("Which modifier hides a field from other classes?",
-                                "private", List.of("protected", "public", "default")),
-                        new ShortAnswerQuestion("Entry point method of a JavaFX Application?", "start")),
-                null);
-
-        Deck databaseBasics = new Deck(
-                "Database Basics",
-                "Group 8",
-                "Database",
-                "database_basics.tfy",
-                List.of(
-                        new Flashcard("What is a DBMS?",
-                                "Software used to define, construct, manipulate, and share databases."),
-                        new Flashcard("What does NoSQL stand for?",
-                                "Not Only SQL."),
-                        new MultipleChoiceQuestion("Defining column types and constraints is called:",
-                                "Defining", List.of("Constructing", "Manipulating", "Sharing")),
-                        new MultipleChoiceQuestion("Who is responsible for access control and security breaches?",
-                                "DBA", List.of("Database Designer", "End User", "Compiler")),
-                        new ShortAnswerQuestion("What stores the database structure definition?", "meta-data")),
-                null);
-
-        return List.of(javaOop, databaseBasics);
     }
 }
